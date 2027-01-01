@@ -1,5 +1,6 @@
 import { directionBetween } from '@fenix/shared/geometry/direction';
 import { tileDistance, type Position } from '@fenix/shared/geometry/position';
+import { GUARD_SIGHT, MURDERER_SIGHT } from '@fenix/shared/social/dread';
 import { GUARD_CALL_RANGE } from '@fenix/shared/social/guards';
 import { canStep, MOVE_DURATION_MS } from '@fenix/shared/rules/movement';
 import { Creature } from '../../../domain/creatures/creature';
@@ -11,14 +12,17 @@ import type { MobileNotifications } from '../../kernel/mobile-notifications';
 import type { Notifier } from '../../ports';
 import type { GameServices } from '../../kernel/services';
 
-/** A qué distancia un guardia ve a un criminal o a una fiera dentro de la ciudad. */
-export const GUARD_SIGHT = 14;
 /** Tiempo entre el "¡alto!" y el golpe del guardia. */
 export const GUARD_WARNING_MS = 2500;
 /** Lejos de todo jugador la gente del pueblo no camina (nadie la ve). */
 const AWAKE_RANGE = 24;
 /** Con un jugador a esta distancia, el vecino no se va (puede querer hablarle). */
 const CHAT_RANGE = 3;
+
+/** A un asesino lo reconocen de más lejos. */
+function sightOf(mobile: Mobile): number {
+  return mobile instanceof Player && mobile.notoriety === 'murderer' ? MURDERER_SIGHT : GUARD_SIGHT;
+}
 
 /**
  * La vida de las ciudades: los vecinos caminan por las calles cerca de su
@@ -122,7 +126,7 @@ export class TownLife {
     }
     const target = this.world
       .mobilesNear(guard.position, { except: guard.id })
-      .find((m) => tileDistance(m.position, guard.position) <= GUARD_SIGHT && this.wanted(m));
+      .find((m) => tileDistance(m.position, guard.position) <= sightOf(m) && this.wanted(m));
     if (!target) return false;
     this.warn(guard, target, now);
     return true;

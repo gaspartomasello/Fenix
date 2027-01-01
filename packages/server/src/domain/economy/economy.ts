@@ -14,6 +14,7 @@ import {
   type ResourceSource,
 } from '@fenix/shared/economy/crafting';
 import { VENDORS, VENDOR_RANGE } from '@fenix/shared/economy/vendors';
+import { askedPrice, offeredPrice, tradeTerms, type TradeTerms } from '@fenix/shared/social/dread';
 import { tileDistance, type Position } from '@fenix/shared/geometry/position';
 import { ITEMS, describeItem, type ItemKind } from '@fenix/shared/items/item-catalog';
 import type { EntityId } from '@fenix/shared/protocol/messages';
@@ -188,6 +189,14 @@ function checkVendor(player: Player, vendor: Npc | undefined): string | null {
   return null;
 }
 
+/** Las condiciones que pone el comerciante según la fama de quien compra (ver `dread`). */
+function termsFor(player: Player, vendor: Npc, world: World): TradeTerms {
+  return tradeTerms(player.notoriety, world.map, vendor.position);
+}
+
+const refusal = (vendor: Npc): EconomyResult =>
+  fail(`${vendor.name}: «No atiendo asesinos. Andate o llamo a la guardia».`);
+
 /** Comprar `amount` unidades (o piezas) de lo que vende un comerciante. */
 export function buy(
   player: Player,
@@ -199,10 +208,12 @@ export function buy(
 ): EconomyResult {
   const problem = checkVendor(player, vendor);
   if (problem || !vendor) return fail(problem ?? '');
+  const terms = termsFor(player, vendor, world);
+  if (terms.refuses) return refusal(vendor);
   const offer = VENDORS[vendor.role].sells.find((o) => o.kind === kind);
   if (!offer) return fail(`${vendor.name} no vende eso.`);
   const units = ITEMS[kind].stackable ? amount : Math.min(amount, 10);
-  const total = offer.price * units;
+  const total = askedPrice(offer.price, terms) * units;
   // según el diseño del juego, las compras grandes (una casa) se pueden pagar con el oro del banco.
   const carried = world.items.countInBackpack(player.id, 'gold');
   const bankGold = world.items.bankOf(player.id).filter((i) => i.kind === 'gold');
@@ -248,6 +259,8 @@ export function sell(
 ): EconomyResult {
   const problem = checkVendor(player, vendor);
   if (problem || !vendor) return fail(problem ?? '');
+  const terms = termsFor(player, vendor, world);
+  if (terms.refuses) return refusal(vendor);
   const item = world.items.get(itemId);
   if (!item || item.location.type !== 'backpack' || item.location.ownerId !== player.id) {
     return fail('Solo podés vender lo que tenés en la mochila.');
@@ -255,7 +268,7 @@ export function sell(
   if (item.newbie) return fail('Es tu equipo inicial: no se vende.');
   const offer = VENDORS[vendor.role].buys.find((o) => o.kind === item.kind);
   if (!offer) return fail(`${vendor.name} no compra eso.`);
-  const total = offer.price * item.amount;
+  const total = offeredPrice(offer.price * item.amount, terms);
   const changes = emptyChanges();
   const label = describeItem(item.kind, item.amount);
   world.items.destroy(item.id, changes);

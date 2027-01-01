@@ -189,6 +189,17 @@ export class Minimap {
       if (entity.id === self.id || entity.dead) continue;
       const [x, y] = project(entity.position.x, entity.position.y);
       if (x < 0 || y < 0 || x > size || y > size) continue;
+      // A un asesino se lo reconoce de lejos: un punto rojo más grande, con aro.
+      if (entity.isPlayer && entity.notoriety === 'murderer') {
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff2a1a';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#2a0604';
+        ctx.stroke();
+        continue;
+      }
       ctx.fillStyle = entity.npc ? '#ffd84a' : entity.isPlayer ? '#6fc8ff' : '#e5484d';
       ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
     }

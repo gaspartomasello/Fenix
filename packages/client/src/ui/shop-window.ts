@@ -1,6 +1,7 @@
 import { VENDORS, type NpcRole } from '@fenix/shared/economy/vendors';
 import { ITEMS, describeItem, type ItemKind } from '@fenix/shared/items/item-catalog';
 import type { BackpackItemSnapshot } from '@fenix/shared/protocol/messages';
+import { askedPrice, offeredPrice, termsNote, type TradeTerms } from '@fenix/shared/social/dread';
 import { el } from './dom';
 import { GameWindow } from './game-window';
 import { itemIconUrl } from './item-icons';
@@ -23,6 +24,8 @@ export interface ShopActions {
 export class ShopWindow {
   readonly window: GameWindow;
   private vendor: { id: string; role: NpcRole } | null = null;
+  private terms: TradeTerms = { refuses: false, factor: 1 };
+  private readonly note = el('p', { className: 'shop-note' });
   private tab: 'buy' | 'sell' = 'buy';
   private category: ShopCategory | 'all' = 'all';
   private readonly filters: HTMLElement;
@@ -53,6 +56,7 @@ export class ShopWindow {
     this.filters = el('div', { className: 'shop-filters' });
     this.window.body.append(
       this.greeting,
+      this.note,
       el('div', { className: 'tabs', attrs: { role: 'tablist' } }, [this.tabs.buy, this.tabs.sell]),
       this.filters,
       this.list,
@@ -60,7 +64,9 @@ export class ShopWindow {
     );
   }
 
-  open(vendorId: string, role: NpcRole): void {
+  /** `terms`: cuánto más cobra según la fama del jugador. */
+  open(vendorId: string, role: NpcRole, terms: TradeTerms): void {
+    this.terms = terms;
     this.vendor = { id: vendorId, role };
     this.tab = 'buy';
     this.category = 'all';
@@ -79,6 +85,8 @@ export class ShopWindow {
     const definition = VENDORS[vendor.role];
     this.window.setTitle(definition.name);
     this.greeting.textContent = `«${definition.greeting}»`;
+    this.note.textContent = termsNote(this.terms) ?? '';
+    this.note.hidden = this.note.textContent === '';
     const gold = this.backpack
       .filter((i) => i.kind === 'gold')
       .reduce((sum, i) => sum + i.amount, 0);
@@ -111,6 +119,7 @@ export class ShopWindow {
       );
       this.list.replaceChildren(
         ...shown.map((offer) => {
+          const unit = askedPrice(offer.price, this.terms);
           const stackable = ITEMS[offer.kind].stackable;
           const amount = el('input', {
             className: 'field shop-amount',
@@ -128,24 +137,23 @@ export class ShopWindow {
             text: 'Comprar',
             attrs: { type: 'button' },
           });
-          button.disabled = gold < offer.price;
+          button.disabled = gold < unit || this.terms.refuses;
           const units = (): number =>
             Math.max(1, Math.min(100, Math.floor(Number(amount.value) || 1)));
           button.addEventListener('click', () => this.actions.buy(vendor.id, offer.kind, units()));
           const row = this.row(
             offer.kind,
             describeItem(offer.kind),
-            stackable ? `${offer.price} c/u` : `${offer.price} monedas`,
+            stackable ? `${unit} c/u` : `${unit} monedas`,
             [amount, button],
           );
           // Con varias unidades, el total y si alcanza el oro.
           amount.addEventListener('input', () => {
-            const total = units() * offer.price;
+            const total = units() * unit;
             const price = row.querySelector('.shop-price');
             if (price)
-              price.textContent =
-                units() > 1 ? `${offer.price} c/u · total ${total}` : `${offer.price} c/u`;
-            button.disabled = gold < total;
+              price.textContent = units() > 1 ? `${unit} c/u · total ${total}` : `${unit} c/u`;
+            button.disabled = gold < total || this.terms.refuses;
           });
           return row;
         }),
@@ -157,14 +165,17 @@ export class ShopWindow {
     const sellable = this.backpack.filter((item) =>
       definition.buys.some((o) => o.kind === item.kind),
     );
-    if (sellable.length === 0) {
+    if (sellable.length === 0 || this.terms.refuses) {
       this.list.replaceChildren(
         el('li', { className: 'shop-empty', text: 'No tenés nada que le interese.' }),
       );
       return;
     }
     const priceOf = (item: BackpackItemSnapshot): number =>
-      (definition.buys.find((o) => o.kind === item.kind)?.price ?? 0) * item.amount;
+      offeredPrice(
+        (definition.buys.find((o) => o.kind === item.kind)?.price ?? 0) * item.amount,
+        this.terms,
+      );
     const all = el('button', {
       className: 'button button--small shop-sell-all',
       text: `Vender todo (${sellable.reduce((sum, i) => sum + priceOf(i), 0)} monedas)`,

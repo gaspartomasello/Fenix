@@ -1763,3 +1763,18 @@ que cruza al tile vecino es igual en todas las variantes: por eso empalman.
 - Los árboles, las torres, los muebles y las paredes de cuevas y criptas siguen ocupando su tile entero.
 - En una casa, la última fila y la última columna quedan del lado de la calle (`indoorsAt`).
 - **Laja** (`Terrain.Flagstone`): losas grandes y chicas que cambian de corte y de tono por variante.
+
+## El mundo reacciona a los asesinos (etapa 157)
+
+Las reglas están en `shared/social/dread.ts`, así la tienda muestra el mismo precio que cobra el
+servidor.
+
+- **Vecinos** (`features/dread`): los que caminan escapan de un asesino a la vista a 7 tiles o menos y
+  gritan la primera vez. No se alejan más de 4 tiles de su paseo habitual ni atraviesan paredes. Los
+  guardias y el mendigo no se escapan; los comerciantes no dejan su puesto.
+- **Comerciantes y caballeriza** (`tradeTerms`): en un pueblo con guardias no atienden asesinos; en el
+  campo les cobran el doble y les pagan la mitad. A un criminal le cobran un cuarto más.
+- **Guardias**: ven a un asesino a 18 tiles (`MURDERER_SIGHT`); a un criminal, a 14.
+- **Aspecto**: penumbra rojiza a los pies del asesino y un punto rojo más grande en el minimapa.
+- En un **pueblo sin ley** (`town` y `wild`, como el Refugio de los Bandidos) nada de esto corre. A un
+  invulnerable se lo trata como a cualquiera.

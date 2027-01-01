@@ -48,14 +48,13 @@ crezca más rápido con cada víctima.
 
 Ver `docs/ARTE.md` («Dos estéticas en tensión»). Ideas concretas, en orden sugerido:
 
-1. **El karma tiñe el entorno**: penumbra alrededor de los asesinos, luz cálida alrededor de
-   quien tiene buen karma (usa la luz de noche que ya existe).
-2. **Temibles de verdad**: el nombre rojo se ve desde más lejos, aura o sonido al acercarse,
-   notoriedad que cuesta limpiar.
+1. **El karma tiñe el entorno**: la penumbra alrededor de los asesinos ya está (etapa 157); falta la
+   luz cálida alrededor de quien tiene buen karma (usa la luz de noche que ya existe).
+2. **Temibles de verdad**: el asesino ya se distingue en el minimapa (etapa 157); faltan un sonido al
+   acercarse y una notoriedad que cueste limpiar.
 3. **Vestimenta por camino**: juegos oscuros (como la armadura de hueso) frente a ropa de
    aventurero y de oficio; paletas de tintura propias de cada estética.
-4. **El mundo reacciona**: los vecinos se apartan o se esconden ante un asesino, los
-   comerciantes le cobran más o no le venden, los guardias lo persiguen de lejos.
+4. **El mundo reacciona**: hecho en la etapa 157 (ver `docs/ARQUITECTURA.md`).
 5. **Lugares de cada lado**: pueblos cálidos como refugio; la ciudad de bandidos y la región
    volcánica como territorio de los oscuros.
 
