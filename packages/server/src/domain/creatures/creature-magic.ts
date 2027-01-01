@@ -20,6 +20,7 @@ import {
 import { hasLineOfSight } from '@fenix/shared/rules/line-of-sight';
 import { magicResistOf } from '../magic/spellcasting';
 import type { Mobile } from '../mobile';
+import { harmDealt } from '../magic/spellcasting';
 import type { World } from '../world';
 import { Npc } from '../npcs/npc';
 import { Creature } from './creature';
@@ -74,7 +75,7 @@ export function startCreatureCast(
   return spell;
 }
 
-/** Resuelve el hechizo de la criatura (si no la interrumpieron con un golpe; se puede resistir). */
+/** Resuelve el hechizo de la criatura (los golpes no se lo cortan; se puede resistir). */
 export function resolveCreatureCast(
   creature: Creature,
   world: World,
@@ -108,7 +109,7 @@ export function resolveCreatureCast(
         1,
         Math.round(rollSpellPower(spell, magery, random) * CREATURE_SPELL_POWER),
       );
-      const amount = resisted ? Math.max(1, Math.round(rolled / 2)) : rolled;
+      const amount = harmDealt(target, rolled, resisted, world, random);
       return result(amount, target.combat.takeDamage(amount), false);
     }
     case 'heal': {

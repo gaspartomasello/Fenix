@@ -72,7 +72,7 @@ function createYard() {
 }
 
 describe('línea de visión en el juego', () => {
-  it('un muro tapa al objetivo: el hechizo falla (y gasta el maná); con la puerta abierta, sale', () => {
+  it('un muro tapa al objetivo: el hechizo falla (sin gastar el maná); con la puerta abierta, sale', () => {
     const { world, app, run, ana, texts, map } = createYard();
     const rat = new Creature('rata', 'rat', { x: 10, y: 2 });
     world.addCreature(rat);
@@ -84,7 +84,7 @@ describe('línea de visión en el juego', () => {
     run(3000);
     expect(texts(ana.id).some((t) => t.includes('no está a la vista'))).toBe(true);
     expect(rat.combat.current.hits).toBe(full);
-    expect(ana.combat.current.mana).toBeLessThan(mana);
+    expect(ana.combat.current.mana).toBeGreaterThanOrEqual(mana);
 
     // Por la puerta abierta, en la misma fila, sí se ve.
     map.setDoorOpen({ x: 7, y: 2 }, true);

@@ -64,23 +64,19 @@ describe('criaturas que lanzan hechizos', () => {
     expect(mage.combat.current.mana).toBeLessThan(cost);
   });
 
-  it('un golpe le corta el hechizo al mago esquelético', () => {
-    const { world, app, clock, notifier, ana } = createArena();
+  it('etapa 158: un golpe no le corta el hechizo al mago esquelético (como en Sphere)', () => {
+    const { world, app, clock, ana } = createArena();
     ana.teleport({ x: 5, y: 2 });
     const mage = new Creature('mago', 'skeleton-mage', { x: 6, y: 2 });
     world.addCreature(mage);
     mage.pendingCast = { spell: 'fireball', targetId: ana.id, resolveAt: clock.now() + 60_000 };
     app.handle(ana.id, { type: 'attack', targetId: mage.id });
-    for (let t = 0; t < 4000 && mage.pendingCast; t += 100) {
+    for (let t = 0; t < 8000 && mage.combat.health === 1; t += 100) {
       clock.advance(100);
       app.tick(clock.now());
     }
-    expect(mage.pendingCast).toBeNull();
-    expect(
-      notifier
-        .ofType('system')
-        .some((d) => JSON.stringify(d.message).includes('pierde la concentración')),
-    ).toBe(true);
+    expect(mage.combat.health).toBeLessThan(1);
+    expect(mage.pendingCast).not.toBeNull();
   });
 
   it('sus hechizos entrenan la Resistencia mágica de quien los recibe', () => {
