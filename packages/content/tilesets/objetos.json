@@ -3,10 +3,10 @@
   "name": "objetos",
   "tilewidth": 136,
   "tileheight": 168,
-  "tilecount": 281,
-  "columns": 281,
+  "tilecount": 285,
+  "columns": 285,
   "image": "objetos.png",
-  "imagewidth": 38216,
+  "imagewidth": 38760,
   "imageheight": 168,
   "tileoffset": {
     "x": -46,
@@ -2820,6 +2820,46 @@
           "name": "static",
           "type": "string",
           "value": "bounty-board"
+        }
+      ]
+    },
+    {
+      "id": 281,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "fence-corner"
+        }
+      ]
+    },
+    {
+      "id": 282,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "fence-post"
+        }
+      ]
+    },
+    {
+      "id": 283,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "iron-fence-corner"
+        }
+      ]
+    },
+    {
+      "id": 284,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "iron-fence-post"
         }
       ]
     }

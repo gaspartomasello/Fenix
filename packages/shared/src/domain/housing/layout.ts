@@ -76,7 +76,7 @@ export const FLOOR_MARGIN = 2;
 
 /** El patio: baldosas de barro cocido con una cerca baja. */
 const PATIO_FLOOR = Terrain.Terracotta;
-const FENCE = { x: 'fence-x', y: 'fence-y' } as const;
+const FENCE = { x: 'fence-x', y: 'fence-y', post: 'fence-post' } as const;
 
 const ORDINALS = ['primer', 'segundo', 'tercer', 'cuarto'];
 
@@ -167,7 +167,7 @@ function buildLayout(kind: HouseKind): HouseLayout {
     for (let x = 0; x <= w; x++)
       if (x < doorX || x >= doorX + leaves) put(x, gate, FENCE.x);
       else ground(x, gate, PATIO_FLOOR);
-    put(w + 1, gate, FENCE.y);
+    put(w + 1, gate, FENCE.post);
     height = gate + 1;
   }
 
@@ -348,7 +348,7 @@ function buildRoof(
   const kit: { x: StaticKind; y: StaticKind; corner: StaticKind; post: StaticKind } =
     roof === 'stone'
       ? { x: 'parapet-x', y: 'parapet-y', corner: 'parapet-corner', post: 'parapet-post' }
-      : { x: 'fence-x', y: 'fence-y', corner: 'fence-x', post: 'fence-y' };
+      : { x: 'fence-x', y: 'fence-y', corner: 'fence-corner', post: 'fence-post' };
   const statics: StaticPlacement[] = [];
   const x0 = M - 1;
   const y0 = M - 1;

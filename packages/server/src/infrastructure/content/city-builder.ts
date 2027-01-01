@@ -167,10 +167,15 @@ const RAMPART: WallKit = {
 const PALISADE: WallKit = {
   x: 'palisade-x',
   y: 'palisade-y',
-  corner: 'palisade-post',
+  corner: 'palisade-corner',
   post: 'palisade-post',
 };
-const FENCE: WallKit = { x: 'fence-x', y: 'fence-y', corner: 'fence-x', post: 'fence-y' };
+const FENCE: WallKit = {
+  x: 'fence-x',
+  y: 'fence-y',
+  corner: 'fence-corner',
+  post: 'fence-post',
+};
 
 const STYLES: Readonly<Record<CityStyle, Style>> = {
   capital: {
@@ -1452,9 +1457,9 @@ function buildCastle(plan: Plan, style: Style, q: Rect, cityName: string, cx: nu
   plan.put(keep.x1, gateY + 3, 'banner');
   plan.put(keep.x1 - 1, gateY - 1, 'chair-w');
   // La biblioteca del rey (pared del norte) y el tesoro (rincón del sur).
-  for (let x = keep.x0 + 1; x <= keep.x1; x++) plan.onWall(x, keep.y0 - 1, 'bookshelf-x');
-  plan.put(keep.x0 + 1, keep.y0, 'table');
-  plan.put(keep.x0 + 2, keep.y0, 'chair-w');
+  for (let x = keep.x0 + 1; x <= keep.x1; x++) plan.onWall(x, keep.y0, 'bookshelf-x');
+  plan.put(keep.x0 + 1, keep.y0 + 1, 'table');
+  plan.put(keep.x0 + 2, keep.y0 + 1, 'chair-w');
   for (let x = keep.x1 - 3; x <= keep.x1; x++) plan.put(x, keep.y1, 'chest');
   plan.put(keep.x0 + 1, keep.y1, 'brazier');
   plan.put(keep.x0 + 1, keep.y0 + 2, 'brazier');
@@ -1495,11 +1500,14 @@ function buildCastle(plan: Plan, style: Style, q: Rect, cityName: string, cx: nu
     plan.put(barracks.x1 - 1, barracks.y0 + 1, 'armor-stand');
     plan.put(barracks.x1, barracks.y1 - 2, 'chest');
   }
-  // El patio: pozo, jardín y un banco.
-  plan.put(keep.x0 - 2, walls.y0 + 1, 'well');
-  plan.put(keep.x0 - 2, walls.y1 - 1, 'oak');
-  plan.put(walls.x0 + 2, gateY - 3, 'flowers');
-  plan.put(keep.x0 - 2, gateY + 3, 'bench-x');
+  // El patio: pozo, jardín y un banco, donde no haya paredes del comedor ni de la barraca.
+  const yard = (x: number, y: number, kind: StaticKind): void => {
+    if (plan.isFree(x, y)) plan.put(x, y, kind);
+  };
+  yard(keep.x0 - 3, gateY - 1, 'well');
+  yard(keep.x0 - 2, walls.y1 - 1, 'oak');
+  yard(walls.x0 + 3, gateY - 1, 'flowers');
+  yard(keep.x0 - 3, gateY + 2, 'bench-x');
   return {
     name: `Castillo de ${cityName}`,
     x: walls.x0,
@@ -2176,7 +2184,12 @@ function buildGraveyard(plan: Plan, r: Rect, spec: CitySpec, random: SeededRando
   const fence: WallKit =
     spec.style === 'bandit'
       ? FENCE
-      : { x: 'iron-fence-x', y: 'iron-fence-y', corner: 'iron-fence-x', post: 'iron-fence-y' };
+      : {
+          x: 'iron-fence-x',
+          y: 'iron-fence-y',
+          corner: 'iron-fence-corner',
+          post: 'iron-fence-post',
+        };
   plan.enclose(inside, fence, [gate]);
   plan.big(inside.x1 - 2, inside.y0 + 1, 'crypt');
   // Frente a la puerta de la cripta se baja (el camino hasta ahí queda libre).

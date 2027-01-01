@@ -4,6 +4,7 @@ import type { Position } from '@fenix/shared/geometry/position';
 import type { StaticKind, StaticPlacement } from '@fenix/shared/world/statics';
 import { isWater, Terrain } from '@fenix/shared/world/terrain';
 import { TileMap, type RegionData, type SignData } from '@fenix/shared/world/tile-map';
+import { HungStatics } from './hung-statics';
 import { cheapestPath, curvePath, straighten } from './roads';
 import type { Descent, MapRegion, PlacedItem } from './tiled-map-loader';
 import type { Ascent } from './upper-floors';
@@ -580,6 +581,7 @@ export function generateIslandMap(options: WorldGenerationOptions): Continent {
 
   // ── Vegetación y rocas ──
   const statics = new Map<number, StaticPlacement>();
+  const hung = new HungStatics(statics, width);
   const place = (x: number, y: number, kind: StaticKind): void => {
     statics.set(index(x, y), { kind, x, y });
   };
@@ -673,7 +675,7 @@ export function generateIslandMap(options: WorldGenerationOptions): Continent {
       // Lo que el pueblo deja vacío toma el terreno de su clima.
       terrain[index(x, y)] = tile ?? climateGround(plan.climate);
     });
-    for (const s of town.statics) place(s.x + ox, s.y + oy, s.kind);
+    for (const s of town.statics) hung.add({ kind: s.kind, x: s.x + ox, y: s.y + oy });
     regions.push(...town.regions.map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })));
     if (plan.capital && town.spawn) spawnPoint = { x: town.spawn.x + ox, y: town.spawn.y + oy };
     npcs.push(
@@ -1017,7 +1019,7 @@ export function generateIslandMap(options: WorldGenerationOptions): Continent {
     width,
     height,
     terrain,
-    statics: [...statics.values()],
+    statics: hung.all(),
     regions,
     signs,
     heights,

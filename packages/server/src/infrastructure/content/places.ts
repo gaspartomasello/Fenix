@@ -5,6 +5,7 @@ import type { StaticKind, StaticPlacement } from '@fenix/shared/world/statics';
 import { TERRAINS, Terrain, isWater } from '@fenix/shared/world/terrain';
 import { TileMap, type RegionData } from '@fenix/shared/world/tile-map';
 import { SeededRandom } from '../system/seeded-random';
+import { HungStatics } from './hung-statics';
 import { shapeMountains } from './mountains';
 import { type Biome, type Continent, wanderField } from './procedural-map';
 import { type Destination, buildRoadNetwork } from './road-network';
@@ -143,16 +144,9 @@ const PLACES: readonly PlaceSpec[] = [
     creatures: [['skeleton', 5]],
     build(site) {
       const { x, y } = site.center;
-      for (let dy = -4; dy <= 4; dy++)
-        for (let dx = -5; dx <= 5; dx++) site.ground(x + dx, y + dy, Terrain.Grass);
-      for (let d = -5; d <= 5; d++) {
-        site.put(x + d, y - 5, 'fence-x');
-        if (d !== 0) site.put(x + d, y + 5, 'fence-x');
-      }
-      for (let d = -4; d <= 4; d++) {
-        site.put(x - 6, y + d, 'fence-y');
-        site.put(x + 5, y + d, 'fence-y');
-      }
+      for (let dy = -5; dy <= 4; dy++)
+        for (let dx = -6; dx <= 5; dx++) site.ground(x + dx, y + dy, Terrain.Grass);
+      railing(site, { x0: x - 6, y0: y - 5, x1: x + 6, y1: y + 5 }, FENCE_KIT, [{ x, y: y + 5 }]);
       for (let dy = -3; dy <= 3; dy += 2)
         for (let dx = -4; dx <= 3; dx += 2)
           if (site.random.next() < 0.8) site.put(x + dx, y + dy, 'gravestone');
@@ -606,6 +600,36 @@ const PALISADE_KIT: CabinKit = {
   windowY: 'palisade-y',
 };
 
+const FENCE_KIT: RailKit = {
+  x: 'fence-x',
+  y: 'fence-y',
+  corner: 'fence-corner',
+  post: 'fence-post',
+};
+
+type RailKit = Pick<CabinKit, 'x' | 'y' | 'corner' | 'post'>;
+
+/**
+ * Una cerca cerrada alrededor de los tiles x0..x1-1, y0..y1-1 (cada pieza va
+ * en el borde de atrás de su tile), con huecos donde se pasa.
+ */
+function railing(
+  site: Site,
+  r: { x0: number; y0: number; x1: number; y1: number },
+  kit: RailKit,
+  gaps: readonly Position[],
+): void {
+  const put = (x: number, y: number, kind: StaticKind): void => {
+    if (!gaps.some((g) => g.x === x && g.y === y)) site.put(x, y, kind);
+  };
+  put(r.x0, r.y0, kit.corner);
+  for (let x = r.x0 + 1; x < r.x1; x++) put(x, r.y0, kit.x);
+  for (let y = r.y0 + 1; y < r.y1; y++) put(r.x0, y, kit.y);
+  for (let y = r.y0; y < r.y1; y++) put(r.x1, y, kit.y);
+  for (let x = r.x0; x < r.x1; x++) put(x, r.y1, kit.x);
+  put(r.x1, r.y1, kit.post);
+}
+
 interface CabinOptions {
   /** El piso de adentro (madera si no se dice; `null` deja el suelo como está). */
   readonly floor?: Terrain | null;
@@ -693,16 +717,9 @@ function farmstead(site: Site, kit: CabinKit, farmer: string, family: string): v
   site.npc(room.x0 + 3, room.y1, 'townsfolk', family);
   // El corral: cerca con una tranquera, heno y bebedero.
   const pen = { x0: x + 1, y0: y - 6, x1: x + 7, y1: y - 1 };
-  for (let px = pen.x0; px <= pen.x1; px++) {
-    site.put(px, pen.y0, 'fence-x');
-    if (px !== pen.x0 + 2) site.put(px, pen.y1, 'fence-x');
-  }
-  for (let py = pen.y0 + 1; py < pen.y1; py++) {
-    site.put(pen.x0, py, 'fence-y');
-    site.put(pen.x1, py, 'fence-y');
-  }
-  for (let py = pen.y0 + 1; py < pen.y1; py++)
-    for (let px = pen.x0 + 1; px < pen.x1; px++) site.ground(px, py, Terrain.Dirt);
+  for (let py = pen.y0; py < pen.y1; py++)
+    for (let px = pen.x0; px < pen.x1; px++) site.ground(px, py, Terrain.Dirt);
+  railing(site, pen, FENCE_KIT, [{ x: pen.x0 + 2, y: pen.y1 }]);
   site.put(pen.x0 + 1, pen.y0 + 1, 'hay-pile');
   site.put(pen.x1 - 1, pen.y0 + 1, 'water-trough');
   // Los surcos sembrados, al sur, con el pozo y los fardos.
@@ -804,12 +821,12 @@ const JUNGLE_PLACES: readonly PlaceSpec[] = [
       const { x, y } = site.center;
       disk(site, 6, Terrain.Dirt);
       // Un corral de estacas para los lagartos, una choza y la fogata.
-      for (let d = -5; d <= 5; d++) {
-        if (Math.abs(d) > 1) site.put(x + d, y - 6, 'palisade-x');
-        site.put(x + d, y + 6, 'palisade-x');
-        site.put(x - 6, y + d, 'palisade-y');
-        site.put(x + 6, y + d, 'palisade-y');
-      }
+      railing(
+        site,
+        { x0: x - 6, y0: y - 6, x1: x + 6, y1: y + 6 },
+        PALISADE_KIT,
+        [-1, 0, 1].map((d) => ({ x: x + d, y: y - 6 })),
+      );
       site.put(x - 3, y - 3, 'thatched-hut');
       site.put(x + 3, y + 2, 'campfire');
       site.put(x + 4, y - 3, 'totem');
@@ -1756,7 +1773,9 @@ export function populateContinent(
     map.terrainAt({ x: i % width, y: Math.floor(i / width) }),
   ) as Terrain[];
   const statics = new Map<number, StaticPlacement>();
-  for (const s of map.statics) statics.set(s.y * width + s.x, s);
+  // Lo que cuelga de una pared (luces, estantes, carteles) comparte el tile con ella.
+  const placed = new HungStatics(statics, width);
+  for (const s of map.statics) placed.add(s);
   const index = (x: number, y: number): number => y * width + x;
   const random = new SeededRandom(seed + 41);
   const capital = continent.spawnPoint;
@@ -2413,7 +2432,7 @@ export function populateContinent(
     width,
     height,
     terrain,
-    statics: [...statics.values()],
+    statics: placed.all(),
     regions,
     signs: [...map.signs, ...networkSigns].filter(
       (s) => statics.get(index(s.x, s.y))?.kind === 'sign',

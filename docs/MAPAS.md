@@ -54,7 +54,9 @@ al final de su tileset y no corren nada.
   - pared norte: `wall-x` en la fila `y0`; pared oeste: `wall-y` en la columna `x0`;
   - pared sur: `wall-x` en la fila `y1 + 1`; pared este: `wall-y` en la columna `x1 + 1`;
   - `wall-corner` en `(x0, y0)` y `wall-post` en `(x1 + 1, y1 + 1)`;
-  - una puerta es un hueco en la pared sur o este.
+  - una puerta es un hueco en la pared sur o este;
+  - las cercas y las rejas igual, con `fence-corner` / `fence-post` e `iron-fence-corner` /
+    `iron-fence-post`.
 - **Faroles** iluminan de noche (radio de 5 tiles).
 - **Santuario** (`shrine`): los fantasmas que llegan a 2 tiles vuelven a la vida. Tiene que haber
 - **Forja y yunque** (`forge`, `anvil`): para fundir mineral y fabricar. Los árboles (`oak`,
