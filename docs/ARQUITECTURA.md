@@ -1732,3 +1732,15 @@ categoría (las encrucijadas, ocultas de entrada: son muchas).
   deshacerse el cuerpo, a los cinco minutos aparece otro.
 - Las cuentas se guardan con `BountyStore` (`recompensas.json`; en el modo solo, en el navegador).
 - El combate emite `playerSlain`; el módulo no toca por dentro ni el combate ni los cuerpos.
+
+## Paredes completas y más altas (etapa 154)
+
+- **Altura**: una pared de casa mide 58 px (`WALL_HEIGHT` en `static-art.ts`; antes 48) y las puertas,
+  ventanas, escaleras y carteles acompañan. Un piso alto sube `FLOOR_PX` (60, en `ground.ts`): si
+  cambia la altura de las paredes, cambia también ese número. La muralla mide 76 y la torre, 122.
+- **Lo colgado no reemplaza a la pared**: los mapas se arman con un objeto por tile, y los faroles,
+  estantes y carteles comparten el tile con su pared. `HungStatics` los guarda aparte al armar el mundo.
+- **Esquinas de cercas y rejas**: `fence-corner`, `fence-post`, `iron-fence-corner` e `iron-fence-post`.
+  Un cerco va con `Plan.enclose` o `railing` (lugares), nunca a mano: así no falta ni sobra un tramo.
+- **Mapa por la red**: cada objeto fijo viaja con el tipo en dos bytes (`map-codec.ts`). Con uno solo, los
+  tipos después del 256 (varios carteles de comercio) se dibujaban como otra cosa.

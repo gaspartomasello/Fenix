@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeMap, encodeMap } from './map-codec';
+import { STATIC_KINDS } from './statics';
 import { Terrain } from './terrain';
 
 describe('mapa compacto', () => {
@@ -19,6 +20,12 @@ describe('mapa compacto', () => {
     expect(Array.from(decoded.terrain)).toEqual(data.terrain);
     expect(decoded.statics).toEqual(data.statics);
     expect(decoded.regions).toEqual(data.regions);
+  });
+
+  it('todos los tipos de objeto llegan como son (hay más de 256)', () => {
+    const statics = STATIC_KINDS.map((kind, i) => ({ kind, x: i, y: 1 }));
+    const data = { width: 1, height: 1, terrain: [Terrain.Grass], statics, regions: [] };
+    expect(decodeMap(encodeMap({ ...data, teleporters: [] })).statics).toEqual(statics);
   });
 
   it('las alturas viajan con el mapa', () => {

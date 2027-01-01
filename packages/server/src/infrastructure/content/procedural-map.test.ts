@@ -54,6 +54,38 @@ describe('buildWorld: el continente', () => {
     expect(map.regionAt(spawnPoint)?.name).toBe('Puerto Ceniza');
   });
 
+  it('lo que cuelga de una pared no se lleva puesta la pared', () => {
+    const at = new Map<string, string[]>();
+    for (const { x, y, kind } of map.statics)
+      at.set(`${x},${y}`, [...(at.get(`${x},${y}`) ?? []), kind]);
+    const hung = [...at.values()].filter((kinds) =>
+      kinds.some((k) => /^(wall-(lantern|torch)|shop-sign)-/.test(k)),
+    );
+    expect(hung.length).toBeGreaterThan(20);
+    for (const kinds of hung)
+      expect(
+        kinds.some((k) => /wall-(x|y|corner)$/.test(k)),
+        kinds.join(' + '),
+      ).toBe(true);
+  });
+
+  it('las rejas de los cementerios cierran en las cuatro esquinas: solo se abren en el portón', () => {
+    // Las puntas de cada tramo: donde llega uno solo, la reja queda abierta (o sobresale).
+    const ends = new Map<string, number>();
+    const end = (x: number, y: number): void => {
+      ends.set(`${x},${y}`, (ends.get(`${x},${y}`) ?? 0) + 1);
+    };
+    for (const { x, y, kind } of map.statics) {
+      if (kind === 'iron-fence-x' || kind === 'iron-fence-corner')
+        [x, x + 1].forEach((i) => end(i, y));
+      if (kind === 'iron-fence-y' || kind === 'iron-fence-corner')
+        [y, y + 1].forEach((i) => end(x, i));
+    }
+    const graveyards = map.regions.filter((r) => r.name.startsWith('Cementerio de '));
+    expect(graveyards.length).toBeGreaterThan(0);
+    expect([...ends.values()].filter((n) => n === 1)).toHaveLength(graveyards.length * 2);
+  });
+
   it('hay tres pueblos y se llega caminando de la capital a los otros dos', () => {
     for (const name of ['Puerto Ceniza', 'Roca Alta', 'Junco Verde']) {
       const region = map.regions.find((r) => r.name === name);

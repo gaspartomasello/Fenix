@@ -7,7 +7,7 @@ import { screenToTile, tileToScreen, type ScreenPoint } from './iso';
 export const LEVEL_PX = 2;
 
 /** Cuánto sube en pantalla un piso alto: lo que mide una pared (pixeles). */
-export const FLOOR_PX = 50;
+export const FLOOR_PX = 60;
 
 /**
  * Cuánto "más adelante" se dibuja cada piso: así un piso alto queda sobre

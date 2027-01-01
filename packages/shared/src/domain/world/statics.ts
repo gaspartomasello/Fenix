@@ -305,6 +305,11 @@ export const STATIC_KINDS = [
   ...SHOP_SIGN_KINDS,
   // Tablón con los carteles de los buscados
   'bounty-board',
+  // Esquinas de las cercas y las rejas (etapa 154).
+  'fence-corner',
+  'fence-post',
+  'iron-fence-corner',
+  'iron-fence-post',
 ] as const;
 
 export type StaticKind = (typeof STATIC_KINDS)[number];
@@ -565,6 +570,10 @@ export const STATICS: Readonly<Record<StaticKind, StaticDefinition>> = {
   'palisade-post': define('palisade-post', 'empalizada', true),
   'iron-fence-x': define('iron-fence-x', 'reja', true),
   'iron-fence-y': define('iron-fence-y', 'reja', true),
+  'fence-corner': define('fence-corner', 'cerca', true),
+  'fence-post': define('fence-post', 'poste', true),
+  'iron-fence-corner': define('iron-fence-corner', 'reja', true),
+  'iron-fence-post': define('iron-fence-post', 'reja', true),
   crypt: define('crypt', 'cripta', true, 0, 2),
   stall: define('stall', 'puesto del mercado', true),
   banner: define('banner', 'estandarte', true),

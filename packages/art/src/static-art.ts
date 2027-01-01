@@ -247,7 +247,8 @@ const flowers: Model = (c, variant) => {
 
 // ── Construcciones ──────────────────────────────────────────────────
 
-const WALL_HEIGHT = 48;
+/** Lo que mide una pared de casa (un piso, con su remate, sube `FLOOR_PX` en el cliente). */
+const WALL_HEIGHT = 58;
 const WALL_THICK = 3;
 
 /** Pared sobre el borde de atrás del tile que corre a lo largo de x (0) o z (2). */
@@ -287,6 +288,14 @@ function fence(c: VolumeCanvas, along: 0 | 2): void {
 
 const fenceX: Model = (c) => fence(c, 0);
 const fenceY: Model = (c) => fence(c, 2);
+const fencePost: Model = (c) => {
+  c.box([-H + 1.5, 13, -H + 1.5], UP, [1.6, 13, 1.6], planks(WOOD, 1));
+  c.box([-H + 1.5, 26.6, -H + 1.5], UP, [2, 0.8, 2], solid(WOOD, 1));
+};
+const fenceCorner: Model = (c) => {
+  fence(c, 0);
+  fence(c, 2);
+};
 
 // ── Objetos ─────────────────────────────────────────────────────────
 
@@ -1578,27 +1587,27 @@ const LOG = ramp([120, 82, 50]);
 const logWall: WallFace = (c, along) => {
   const log: Material = (s) =>
     tone(LOG, s.light, noise(Math.floor(s.p[along] / 3), Math.floor(s.p[1] / 5)) > 0.75 ? -1 : 0);
-  for (let i = 0; i < 8; i++) {
-    const y = 3 + i * 5.6;
+  for (let i = 0; i < 10; i++) {
+    const y = 3 + i * 5.55;
     c.limb(edge(along, -H - 1.5, y, 3), edge(along, H + 1.5, y, 3), 3, 3, log);
   }
   // Techito de tejuelas arriba.
   c.box(
-    edge(along, 0, 46, 3),
+    edge(along, 0, 56.6, 3),
     UP,
     edgeHalf(along, H + 2, 1.4, 5),
     planks(ramp([84, 60, 40]), along, 3),
   );
 };
 const logPost: Model = (c) => {
-  cylinder(c, [-H + 3, 0, -H + 3], 48, () => 3.6, bark);
+  cylinder(c, [-H + 3, 0, -H + 3], WALL_HEIGHT, () => 3.6, bark);
 };
 
 /** Casa de tablas sobre pilotes de piedra (pueblo del pantano): tablas verticales y vigas. */
 const BOARD = ramp([156, 124, 82]);
 const plankWall: WallFace = (c, along) => {
   c.box(edge(along, 0, 3, 2.6), UP, edgeHalf(along, H, 3, 3.2), rocky(ramp([110, 106, 96]), 3));
-  c.box(edge(along, 0, 26, 2.6), UP, edgeHalf(along, H, 20, 2.2), (s) => {
+  c.box(edge(along, 0, 31, 2.6), UP, edgeHalf(along, H, 25, 2.2), (s) => {
     const t = s.p[along] + 100;
     const seam = t % 4 < 0.7;
     const weathered = noise(Math.floor(t / 4), Math.floor(s.p[1] / 9)) > 0.7;
@@ -1606,11 +1615,11 @@ const plankWall: WallFace = (c, along) => {
   });
   // Vigas: una abajo, una arriba y una en cruz.
   const beam = solid(ramp([90, 64, 42]));
-  for (const y of [7, 45]) c.box(edge(along, 0, y, 2.6), UP, edgeHalf(along, H, 1.3, 2.8), beam);
-  c.limb(edge(along, -H + 1, 8, 1), edge(along, H - 1, 44, 1), 0.9, 0.9, beam);
+  for (const y of [7, 55]) c.box(edge(along, 0, y, 2.6), UP, edgeHalf(along, H, 1.3, 2.8), beam);
+  c.limb(edge(along, -H + 1, 8, 1), edge(along, H - 1, 54, 1), 0.9, 0.9, beam);
 };
 const plankPost: Model = (c) => {
-  c.box([-H + 3, 24, -H + 3], UP, [3, 24, 3], solid(ramp([90, 64, 42])));
+  c.box([-H + 3, 29, -H + 3], UP, [3, 29, 3], solid(ramp([90, 64, 42])));
 };
 
 /**
@@ -1673,16 +1682,16 @@ const BASALT = ramp([66, 62, 66]);
 const BASALT_MORTAR = ramp([128, 62, 44]);
 const basaltWall: WallFace = (c, along) => {
   c.box(
-    edge(along, 0, 24, 3),
+    edge(along, 0, WALL_HEIGHT / 2, 3),
     UP,
-    edgeHalf(along, H, 24, 3),
+    edgeHalf(along, H, WALL_HEIGHT / 2, 3),
     courses(BASALT, BASALT_MORTAR, along, 7, 9),
   );
-  c.box(edge(along, 0, 49.4, 3), UP, edgeHalf(along, H, 1.4, 3.8), solid(ramp([96, 50, 38])));
+  c.box(edge(along, 0, 59.4, 3), UP, edgeHalf(along, H, 1.4, 3.8), solid(ramp([96, 50, 38])));
 };
 const basaltPost: Model = (c) => {
-  c.box([-H + 4, 25, -H + 4], UP, [4.6, 25, 4.6], courses(BASALT, BASALT_MORTAR, 0, 7, 9));
-  c.box([-H + 4, 51, -H + 4], UP, [5.4, 1.4, 5.4], solid(ramp([96, 50, 38])));
+  c.box([-H + 4, 30, -H + 4], UP, [4.6, 30, 4.6], courses(BASALT, BASALT_MORTAR, 0, 7, 9));
+  c.box([-H + 4, 61, -H + 4], UP, [5.4, 1.4, 5.4], solid(ramp([96, 50, 38])));
 };
 
 /** Arenisca: bloques claros y cálidos, con una moldura de dibujo escalonado arriba. */
@@ -1690,28 +1699,28 @@ const SANDSTONE = ramp([206, 176, 128]);
 const SANDSTONE_MORTAR = ramp([170, 140, 98]);
 const sandstoneWall: WallFace = (c, along) => {
   c.box(
-    edge(along, 0, 24, 3),
+    edge(along, 0, WALL_HEIGHT / 2, 3),
     UP,
-    edgeHalf(along, H, 24, 3),
+    edgeHalf(along, H, WALL_HEIGHT / 2, 3),
     courses(SANDSTONE, SANDSTONE_MORTAR, along, 6, 12),
   );
   // Moldura: una franja más oscura con un dibujo de grecas.
-  c.box(edge(along, 0, 43, 3.4), UP, edgeHalf(along, H, 2.2, 3.4), (s) => {
+  c.box(edge(along, 0, 53, 3.4), UP, edgeHalf(along, H, 2.2, 3.4), (s) => {
     const t = Math.floor((s.p[along] + 100) / 3);
-    const row = Math.floor((s.p[1] - 40.8) / 1.5);
+    const row = Math.floor((s.p[1] - 50.8) / 1.5);
     const fret = (t + row) % 3 === 0 || t % 3 === 0;
     return tone(fret ? ramp([132, 96, 62]) : ramp([176, 144, 100]), s.light);
   });
-  c.box(edge(along, 0, 49, 3), UP, edgeHalf(along, H, 1.2, 3.8), solid(ramp([222, 196, 150])));
+  c.box(edge(along, 0, 59, 3), UP, edgeHalf(along, H, 1.2, 3.8), solid(ramp([222, 196, 150])));
 };
 const sandstonePost: Model = (c) => {
-  c.box([-H + 4, 25, -H + 4], UP, [4.6, 25, 4.6], courses(SANDSTONE, SANDSTONE_MORTAR, 0, 6, 12));
-  c.box([-H + 4, 51, -H + 4], UP, [5.4, 1.4, 5.4], solid(ramp([222, 196, 150])));
+  c.box([-H + 4, 30, -H + 4], UP, [4.6, 30, 4.6], courses(SANDSTONE, SANDSTONE_MORTAR, 0, 6, 12));
+  c.box([-H + 4, 61, -H + 4], UP, [5.4, 1.4, 5.4], solid(ramp([222, 196, 150])));
 };
 
 /** Muralla de la ciudad: alta y gruesa, con almenas y un camino de ronda. */
 const RAMPART = ramp([168, 160, 144]);
-const RAMPART_HEIGHT = 66;
+const RAMPART_HEIGHT = 76;
 const rampart: WallFace = (c, along) => {
   const stone = courses(RAMPART, ramp([110, 104, 94]), along, 8, 14);
   c.box(
@@ -1748,7 +1757,7 @@ const rampartPost: Model = (c) => {
  * de arriba alumbra.
  */
 const tower: Model = (c) => {
-  const height = 112;
+  const height = 122;
   const stone = (s: Parameters<Material>[0]) => courses(RAMPART, ramp([110, 104, 94]), 0, 8, 12)(s);
   cylinder(c, [0, 0, 0], 8, () => 27, rocky(ramp([140, 132, 118]), 2));
   cylinder(c, [0, 8, 0], height - 8, (t) => 25 - t * 2, stone);
@@ -2583,17 +2592,18 @@ function windowWall(
     const lead = ramp([46, 44, 48]);
     for (const side of [front + 0.35]) {
       c.box(
-        edge(along, 0, 29, side),
+        edge(along, 0, 29 + WINDOW_UP, side),
         UP,
         edgeHalf(along, H - 1, 17, 0.35),
         clipping((s) => {
           const t = s.p[along];
-          const kind = part(t, s.p[1]);
+          const y = s.p[1] - WINDOW_UP;
+          const kind = part(t, y);
           if (!kind) return null;
           if (kind === 'frame') return tone(frame, s.light);
           if (kind === 'lead') return tone(lead, s.light);
           // Reflejo: más claro arriba a la izquierda.
-          const shine = s.p[1] > 30 && t < 0 ? 1 : 0;
+          const shine = y > 30 && t < 0 ? 1 : 0;
           return tone(glass, 0.75 + s.light * 0.25, shine);
         }),
       );
@@ -2601,7 +2611,7 @@ function windowWall(
     if (shutters)
       for (const k of [-1, 1]) {
         c.box(
-          edge(along, k * 9.6, 24, front + 1.2),
+          edge(along, k * 9.6, 24 + WINDOW_UP, front + 1.2),
           UP,
           edgeHalf(along, 2.6, 9.4, 0.6),
           planks(ramp([70, 96, 70]), 1, 2),
@@ -2610,6 +2620,9 @@ function windowWall(
   };
   return { x: (c, v) => draw(c, 0, v), y: (c, v) => draw(c, 2, v) };
 }
+
+/** Cuánto más arriba que el dibujo de la ventana se pone en la pared. */
+const WINDOW_UP = 7;
 
 const SKY_GLASS = ramp([92, 136, 176]);
 const AMBER_GLASS = ramp([214, 146, 70]);
@@ -2681,14 +2694,14 @@ function door(
   if (style === 'bone') {
     // Jambas de fémures y un dintel de costillas.
     for (const t of jambs) {
-      c.limb(edge(along, t, 0, inset), edge(along, t, 44, inset), 1.6, 1.6, frame);
-      c.sphere(edge(along, t, 44.5, inset), 2.4, frame);
+      c.limb(edge(along, t, 0, inset), edge(along, t, 54, inset), 1.6, 1.6, frame);
+      c.sphere(edge(along, t, 54.5, inset), 2.4, frame);
     }
-    c.limb(edge(along, -H + 1.6, 44, inset), edge(along, H - 1.6, 44, inset), 1.4, 1.4, frame);
+    c.limb(edge(along, -H + 1.6, 54, inset), edge(along, H - 1.6, 54, inset), 1.4, 1.4, frame);
   } else {
-    for (const t of jambs) c.box(edge(along, t, 22, inset), UP, edgeHalf(along, 1.6, 22, 3), frame);
+    for (const t of jambs) c.box(edge(along, t, 27, inset), UP, edgeHalf(along, 1.6, 27, 3), frame);
     c.box(
-      edge(along, 0, 44, inset),
+      edge(along, 0, 54, inset),
       UP,
       edgeHalf(along, H, 4, 3.2),
       stone ? frame : planks(DARK_WOOD, along, 4),
@@ -2713,65 +2726,65 @@ function door(
   const w2 = width * 2;
   switch (style) {
     case 'wood': {
-      c.box(leaf(width, 19.5, 0), UP, leafHalf(width, 19.5, 1.2), (s) =>
+      c.box(leaf(width, 24.5, 0), UP, leafHalf(width, 24.5, 1.2), (s) =>
         tone(
           ramp([138, 92, 52]),
           s.light,
           Math.abs(((across(s) + 100) % 3.4) - 1.7) < 0.3 ? -1 : 0,
         ),
       );
-      for (const y of [8, 31]) c.box(leaf(3.6, y, 1.3), UP, leafHalf(3.6, 0.8, 0.3), iron);
-      c.sphere(leaf(w2 - 2.4, 19, 1.6), 0.9, metal(BRASS));
+      for (const y of [9, 40]) c.box(leaf(3.6, y, 1.3), UP, leafHalf(3.6, 0.8, 0.3), iron);
+      c.sphere(leaf(w2 - 2.4, 22, 1.6), 0.9, metal(BRASS));
       break;
     }
     case 'iron': {
       const steel = ramp([120, 124, 132]);
-      c.box(leaf(width, 19.5, 0), UP, leafHalf(width, 19.5, 1.2), (s) =>
+      c.box(leaf(width, 24.5, 0), UP, leafHalf(width, 24.5, 1.2), (s) =>
         tone(
           steel,
           s.light,
           Math.abs(((s.p[1] + 100) % 9.6) - 4.8) < 0.5 ? -1 : s.light > 0.85 ? 1 : 0,
         ),
       );
-      for (const y of [5, 14.6, 24.2, 33.8])
+      for (const y of [5, 14.6, 24.2, 33.8, 43.4])
         for (let u = 2; u < w2; u += 4) c.sphere(leaf(u, y, 1.3), 0.55, metal(steel));
-      c.limb(leaf(w2 - 3, 21, 1.6), leaf(w2 - 3, 17, 2.4), 0.5, 0.5, metal(ramp([60, 60, 66])));
+      c.limb(leaf(w2 - 3, 24, 1.6), leaf(w2 - 3, 20, 2.4), 0.5, 0.5, metal(ramp([60, 60, 66])));
       break;
     }
     case 'dungeon': {
-      c.box(leaf(width, 19.5, 0), UP, leafHalf(width, 19.5, 1.6), (s) =>
+      c.box(leaf(width, 24.5, 0), UP, leafHalf(width, 24.5, 1.6), (s) =>
         tone(ramp([72, 48, 32]), s.light, Math.abs(((across(s) + 100) % 4) - 2) < 0.35 ? -1 : 0),
       );
-      for (const y of [6, 19, 32]) {
+      for (const y of [7, 24, 41]) {
         c.box(leaf(width, y, 1.7), UP, leafHalf(width, 1.2, 0.3), iron);
         for (let u = 2; u < w2; u += 5) c.sphere(leaf(u, y, 2), 0.6, iron);
       }
       // Mirilla enrejada.
-      c.box(leaf(width, 26, 1.7), UP, leafHalf(3, 2.4, 0.2), solid(ramp([18, 16, 16])));
+      c.box(leaf(width, 32.5, 1.7), UP, leafHalf(3, 2.4, 0.2), solid(ramp([18, 16, 16])));
       for (const k of [-1.6, 0, 1.6])
-        c.limb(leaf(width + k, 23.4, 2), leaf(width + k, 28.6, 2), 0.35, 0.35, iron);
-      c.sphere(leaf(w2 - 2.6, 15, 2.2), 1.1, iron);
+        c.limb(leaf(width + k, 29.9, 2), leaf(width + k, 35.1, 2), 0.35, 0.35, iron);
+      c.sphere(leaf(w2 - 2.6, 19, 2.2), 1.1, iron);
       break;
     }
     case 'bone': {
       const bone = solid(BONE_WHITE);
       for (let u = 1.6; u < w2; u += 3.2) {
-        c.limb(leaf(u, 1, 0), leaf(u, 36, 0), 1.3, 1.3, bone);
+        c.limb(leaf(u, 1, 0), leaf(u, 46, 0), 1.3, 1.3, bone);
         c.sphere(leaf(u, 1, 0), 1.7, bone);
-        c.sphere(leaf(u, 36.4, 0), 1.7, bone);
+        c.sphere(leaf(u, 46.4, 0), 1.7, bone);
       }
       // Ataduras y calaveras.
-      for (const y of [10, 26])
+      for (const y of [12, 34])
         c.box(leaf(width, y, 0.9), UP, leafHalf(width, 0.6, 0.4), solid(ramp([90, 64, 40])));
       const dark = solid(ramp([24, 20, 18]));
       for (const u of [width - 5, width + 5]) {
-        c.sphere(leaf(u, 40, 0.5), 2.6, bone);
-        c.sphere(leaf(u - 0.9, 40.4, 2.6), 0.6, dark);
-        c.sphere(leaf(u + 0.9, 40.4, 2.6), 0.6, dark);
+        c.sphere(leaf(u, 50, 0.5), 2.6, bone);
+        c.sphere(leaf(u - 0.9, 50.4, 2.6), 0.6, dark);
+        c.sphere(leaf(u + 0.9, 50.4, 2.6), 0.6, dark);
       }
-      c.sphere(leaf(w2 - 3, 18, 1.8), 1.6, bone);
-      c.sphere(leaf(w2 - 3.5, 18.4, 3.2), 0.4, dark);
-      c.sphere(leaf(w2 - 2.5, 18.4, 3.2), 0.4, dark);
+      c.sphere(leaf(w2 - 3, 21, 1.8), 1.6, bone);
+      c.sphere(leaf(w2 - 3.5, 21.4, 3.2), 0.4, dark);
+      c.sphere(leaf(w2 - 2.5, 21.4, 3.2), 0.4, dark);
       break;
     }
   }
@@ -2830,21 +2843,21 @@ function steps(c: VolumeCanvas, count: number, rise: number, material: Material)
 /** Escalera de madera: peldaños de tablas entre dos zancas y un pasamanos. */
 const stairsWood: Model = (c) => {
   const wood = planks(WOOD, 0, 3);
-  steps(c, 6, 6, wood);
+  steps(c, 6, 7.5, wood);
   for (const x of [-H + 2, H - 2]) {
-    c.limb([x, 3, H], [x, 37, -H], 1.6, 1.6, solid(DARK_WOOD));
+    c.limb([x, 3, H], [x, 46, -H], 1.6, 1.6, solid(DARK_WOOD));
     c.limb([x, 3, H - 1], [x, 14, H - 1], 0.9, 0.9, solid(DARK_WOOD));
-    c.limb([x, 14, H - 1], [x, 48, -H + 1], 0.8, 0.8, solid(DARK_WOOD, 1));
+    c.limb([x, 14, H - 1], [x, 57, -H + 1], 0.8, 0.8, solid(DARK_WOOD, 1));
   }
 };
 
 /** Escalera de piedra: bloques macizos en hiladas, con una baranda baja de piedra. */
 const stairsStone: Model = (c) => {
-  steps(c, 6, 6, masonry(0));
+  steps(c, 6, 7.5, masonry(0));
   for (const x of [-H + 1.5, H - 1.5]) {
     for (let i = 0; i < 6; i++) {
       const z = H - (i + 0.5) * ((2 * H) / 6);
-      c.box([x, (i + 1) * 3 + 3, z], UP, [1.6, (i + 1) * 3 + 3, (2 * H) / 12], masonry(2));
+      c.box([x, (i + 1) * 3.75 + 3, z], UP, [1.6, (i + 1) * 3.75 + 3, (2 * H) / 12], masonry(2));
     }
   }
 };
@@ -3427,6 +3440,7 @@ function shopSign(icon: ShopSignIcon, along: 0 | 2): Model {
   return (c) => {
     const iron = metal(DARK_IRON);
     const inset = 15;
+    const arm = 57;
     const scale = 1.55;
     // La tabla mira de costado a la luz: se aclara para que el ícono se lea igual de los dos lados.
     const lit =
@@ -3434,11 +3448,11 @@ function shopSign(icon: ShopSignIcon, along: 0 | 2): Model {
       (s) =>
         tone(color, 0.55 + s.light * 0.45);
     // Brazo con una voluta de refuerzo, a la altura del alero.
-    c.limb(edge(along, 0, 50, 2.5), edge(along, 0, 50, inset + 11), 0.7, 0.6, iron);
-    c.limb(edge(along, 0, 42, 2.5), edge(along, 0, 50, inset - 3), 0.5, 0.5, iron);
-    c.sphere(edge(along, 0, 50, inset + 11.4), 0.9, iron);
+    c.limb(edge(along, 0, arm, 2.5), edge(along, 0, arm, inset + 11), 0.7, 0.6, iron);
+    c.limb(edge(along, 0, arm - 8, 2.5), edge(along, 0, arm, inset - 3), 0.5, 0.5, iron);
+    c.sphere(edge(along, 0, arm, inset + 11.4), 0.9, iron);
     // La tabla, perpendicular a la pared: borde oscuro y frente claro; las cadenas.
-    const center = edge(along, 0, 37, inset);
+    const center = edge(along, 0, arm - 13, inset);
     const plane: readonly [Vec3, Vec3, Vec3] =
       along === 0
         ? [
@@ -3453,8 +3467,8 @@ function shopSign(icon: ShopSignIcon, along: 0 | 2): Model {
           ];
     for (const side of [-1, 1] as const)
       c.limb(
-        edge(along, 0, 50, inset + side * 7.5),
-        edge(along, 0, 45, inset + side * 7.5),
+        edge(along, 0, arm, inset + side * 7.5),
+        edge(along, 0, arm - 5, inset + side * 7.5),
         0.3,
         0.3,
         iron,
@@ -3635,6 +3649,8 @@ const SPECS: Readonly<Record<StaticKind, StaticSpec>> = {
   'wall-post': { model: wallPost },
   'fence-x': { model: fenceX },
   'fence-y': { model: fenceY },
+  'fence-corner': { model: fenceCorner },
+  'fence-post': { model: fencePost },
   barrel: { model: barrel, shadow: [11, 5] },
   crate: { model: crate, shadow: [14, 6] },
   well: { model: well, shadow: [18, 8] },
@@ -3799,6 +3815,15 @@ const SPECS: Readonly<Record<StaticKind, StaticSpec>> = {
   'palisade-post': { model: palisadePost },
   'iron-fence-x': { model: (c) => ironFence(c, 0) },
   'iron-fence-y': { model: (c) => ironFence(c, 2) },
+  'iron-fence-corner': {
+    model: (c) => {
+      ironFence(c, 0);
+      ironFence(c, 2);
+    },
+  },
+  'iron-fence-post': {
+    model: (c) => c.box([-H + 1.4, 13, -H + 1.4], UP, [1.4, 13, 1.4], solid(STONE)),
+  },
   crypt: { model: crypt, shadow: [40, 16] },
   stall: { model: stall, shadow: [18, 8] },
   banner: { model: banner, shadow: [8, 3] },

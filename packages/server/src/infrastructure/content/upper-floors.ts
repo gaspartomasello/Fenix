@@ -185,7 +185,7 @@ function buildRoof(ascent: Ascent, level: number, hatchAt: Position | null): Upp
   const kit =
     ascent.roof === 'stone'
       ? { x: 'parapet-x', y: 'parapet-y', corner: 'parapet-corner', post: 'parapet-post' }
-      : { x: 'fence-x', y: 'fence-y', corner: 'fence-x', post: 'fence-y' };
+      : { x: 'fence-x', y: 'fence-y', corner: 'fence-corner', post: 'fence-post' };
   const x0 = MARGIN - 1;
   const y0 = MARGIN - 1;
   const x1 = MARGIN + w;
