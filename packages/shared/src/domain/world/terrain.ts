@@ -40,6 +40,7 @@ export const Terrain = {
   Cobblestone: 37,
   SewerWater: 38,
   Path: 39,
+  RoofCobble: 40,
 } as const;
 
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
@@ -343,6 +344,14 @@ export const TERRAINS: Readonly<Record<Terrain, TerrainDefinition>> = {
     // Sucia pero baja: se cruza a pie, como en las alcantarillas del juego.
     walkable: true,
     blendPriority: 0.2,
+  },
+  // El piso de las azoteas de piedra: adoquines como los de las calles.
+  [Terrain.RoofCobble]: {
+    id: Terrain.RoofCobble,
+    key: 'roof-cobble',
+    name: 'adoquines de azotea',
+    walkable: true,
+    blendPriority: -1,
   },
 };
 

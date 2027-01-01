@@ -342,7 +342,7 @@ function buildRoof(
   const width = w + M * 2;
   const height = h + M * 2;
   const terrain = new Array<Terrain>(width * height).fill(Terrain.Rock);
-  const deck = roof === 'stone' ? Terrain.Flagstone : Terrain.Wood;
+  const deck = roof === 'stone' ? Terrain.RoofCobble : Terrain.Wood;
   for (let y = M - 1; y < M + h; y++)
     for (let x = M - 1; x < M + w; x++) terrain[y * width + x] = deck;
   const kit: { x: StaticKind; y: StaticKind; corner: StaticKind; post: StaticKind } =
