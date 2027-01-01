@@ -14,6 +14,7 @@ import {
   MAX_SUMMONS,
   SPELLS,
   SPELL_RANGE,
+  magicAbsorb,
   resistChance,
   rollSpellPower,
   spellDamageBonus,
@@ -29,12 +30,13 @@ import type { EntityId } from '@fenix/shared/protocol/messages';
 import { hasLineOfSight } from '@fenix/shared/rules/line-of-sight';
 import { invisibilityMs, revealRadius } from '@fenix/shared/skills/stealth';
 import { STATIC_CONTAINERS, staticContainerId } from '@fenix/shared/world/statics';
+import { armorAgainstMagic } from '../combat/combat';
 import { Creature } from '../creatures/creature';
 import { emptyChanges, type ItemChanges } from '../items/items';
 import { freeSpotNear } from '../persistence/saved-character';
 import type { Mobile } from '../mobile';
 import { Npc } from '../npcs/npc';
-import { Player } from '../player';
+import { Player, type CastCost } from '../player';
 import { randomDisguise } from './disguise';
 import { pvpRefusal } from '../social/pvp';
 import type { World } from '../world';
@@ -64,7 +66,7 @@ const CREATED_FOOD: readonly ItemKind[] = ['apple', 'fish-steak', 'cooked-ribs']
 
 /**
  * Empieza a lanzar un hechizo: valida libro (o pergamino), Magia, maná,
- * reactivos y objetivo; gasta maná y reactivos (según el diseño del juego, aunque después falle).
+ * reactivos y objetivo; aparta maná y reactivos (vuelven si falla, ver `refundCast`).
  */
 export function startCast(
   player: Player,
@@ -202,10 +204,8 @@ export function startCast(
   }
 
   const changes = emptyChanges();
-  if (scroll) items.consumeFromBackpack(player.id, scroll.kind, 1, changes);
-  else
-    for (const reagent of spell.reagents)
-      items.consumeFromBackpack(player.id, reagent.kind, reagent.amount, changes);
+  const spent = scroll ? [{ kind: scroll.kind, amount: 1 }] : spell.reagents;
+  for (const item of spent) items.consumeFromBackpack(player.id, item.kind, item.amount, changes);
   player.combat.spendMana(spell.mana);
   player.pendingCast = {
     spell: spellKey,
@@ -214,6 +214,7 @@ export function startCast(
     ...(runeId ? { runeId } : {}),
     ...(spell.effect.kind === 'polymorph' && request.form ? { form: request.form } : {}),
     resolveAt: now + spell.castMs,
+    cost: { mana: spell.mana, items: spent },
   };
   return { ok: true, itemChanges: changes, aggressionAgainst };
 }
@@ -305,6 +306,35 @@ export function magicResistOf(target: Mobile): number {
   return 0;
 }
 
+/** El daño que llega: la Resistencia mágica lo parte al medio y la armadura frena un poco. */
+export function harmDealt(
+  target: Mobile,
+  rolled: number,
+  resisted: boolean,
+  world: World,
+  random: () => number,
+): number {
+  const felt = resisted ? Math.round(rolled / 2) : rolled;
+  return Math.max(1, felt - magicAbsorb(armorAgainstMagic(target, world), random));
+}
+
+/**
+ * Lo que costó un hechizo que falló o se cortó vuelve a quien lo lanzaba, como en
+ * Sphere (`ManaLossFail`, `ManaLossAbort`, `ReagentLossFail` y `ReagentLossAbort` en 0).
+ */
+export function refundCast(
+  player: Player,
+  cost: CastCost,
+  world: World,
+  ids: () => EntityId,
+): ItemChanges {
+  const changes = emptyChanges();
+  player.combat.restoreMana(cost.mana);
+  for (const item of cost.items)
+    world.items.addToBackpack(player.id, item.kind, item.amount, ids, changes);
+  return changes;
+}
+
 /** Resuelve el hechizo pendiente: tirada de éxito y su efecto. */
 export function resolveCast(
   player: Player,
@@ -383,7 +413,7 @@ export function resolveCast(
   switch (effect.kind) {
     case 'damage': {
       const rolled = Math.round(rollSpellPower(spell, magery, random) * damageBonus);
-      const amount = resisted ? Math.max(1, Math.round(rolled / 2)) : rolled;
+      const amount = harmDealt(target, rolled, resisted, world, random);
       const killed = target.combat.takeDamage(amount);
       // La criatura se da vuelta contra quien la atacó.
       if (!killed && target instanceof Creature) target.combat.targetId = player.id;
@@ -460,7 +490,7 @@ export function resolveCast(
         if (mobile instanceof Player && pvpRefusal(player, mobile, world)) continue;
         const held = random() < resistChance(magicResistOf(mobile), spell.circle);
         const rolled = Math.round(rollSpellPower(spell, magery, random) * damageBonus);
-        const amount = held ? Math.max(1, Math.round(rolled / 2)) : rolled;
+        const amount = harmDealt(mobile, rolled, held, world, random);
         const killed = mobile.combat.takeDamage(amount);
         if (!killed) provoke(mobile, player);
         hits.push({ target: mobile, amount, killed, resisted: held });
@@ -534,7 +564,7 @@ export function resolveCast(
           continue;
         }
         const rolled = Math.round(rollSpellPower(spell, magery, random) * damageBonus);
-        const amount = held ? Math.max(1, Math.round(rolled / 2)) : rolled;
+        const amount = harmDealt(mobile, rolled, held, world, random);
         const killed = mobile.combat.takeDamage(amount);
         if (!killed) provoke(mobile, player);
         hits.push({ target: mobile, amount, killed, resisted: held });
@@ -687,7 +717,7 @@ export function landDelayedSpell(
   if (!target || target.combat.isDead || spell.effect.kind !== 'damage') return null;
   const resisted = random() < resistChance(magicResistOf(target), spell.circle);
   const rolled = Math.round(rollSpellPower(spell, delayed.magery, random) * delayed.damageBonus);
-  const amount = resisted ? Math.max(1, Math.round(rolled / 2)) : rolled;
+  const amount = harmDealt(target, rolled, resisted, world, random);
   const killed = target.combat.takeDamage(amount);
   // La criatura se da vuelta contra quien la atacó.
   if (!killed && target instanceof Creature) target.combat.targetId = delayed.casterId;

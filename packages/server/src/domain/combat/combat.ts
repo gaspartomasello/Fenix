@@ -63,6 +63,11 @@ function defenseFor(mobile: Mobile, world: World): DefenderStats {
   return { armor, skill: fightingSkill(mobile, world), parrying: 0 };
 }
 
+/** La defensa de alguien: su armadura (o la de la criatura) más Protección. */
+export function armorAgainstMagic(mobile: Mobile, world: World): number {
+  return defenseFor(mobile, world).armor;
+}
+
 /** La parte de la energía que le queda (1 = llena). */
 function energyLeft(player: Player): number {
   const { stamina, maxStamina } = player.combat.current;

@@ -1778,3 +1778,12 @@ servidor.
 - **Aspecto**: penumbra rojiza a los pies del asesino y un punto rojo más grande en el minimapa.
 - En un **pueblo sin ley** (`town` y `wild`, como el Refugio de los Bandidos) nada de esto corre. A un
   invulnerable se lo trata como a cualquiera.
+
+## Magia como en Sphere (etapa 158)
+
+- **Un hechizo que no sale no cuesta nada**: `startCast` aparta maná, reactivos o pergamino
+  (`PendingCast.cost`) y `refundCast` los devuelve si falla, si lo corta un golpe o si el objetivo ya
+  no está a la vista.
+- **Las criaturas no pierden el hechizo** al recibir golpes; los jugadores sí, salvo con Protección.
+- **La armadura frena algo de la magia** (`magicAbsorb`): con 40 de defensa, unos 2 o 3 puntos por
+  hechizo. Vale para jugadores y criaturas; el aliento de fuego y los campos no pasan por ahí.

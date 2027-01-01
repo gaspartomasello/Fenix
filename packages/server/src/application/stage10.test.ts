@@ -151,9 +151,15 @@ describe('etapa 10: hechizos, efectos, vendas y oficios', () => {
     const { x, y } = f.player(ana).position;
     const rat = new Creature('rata', 'rat', { x: x + 1, y });
     f.world.addCreature(rat);
+    const pearls = f.world.items.countInBackpack(ana, 'black-pearl');
+    const mana = f.player(ana).combat.current.mana;
     f.app.handle(ana, { type: 'castSpell', spell: 'energy-bolt', targetId: 'rata' });
+    expect(f.world.items.countInBackpack(ana, 'black-pearl')).toBe(pearls - 1);
     f.run(2000);
     expect(f.texts()).toContain('Te desconcentraste y el hechizo se perdió.');
+    // Etapa 158: lo que costaba vuelve, como en Sphere.
+    expect(f.world.items.countInBackpack(ana, 'black-pearl')).toBe(pearls);
+    expect(f.player(ana).combat.current.mana).toBeGreaterThanOrEqual(mana);
   });
 
   it('con un oficio se fabrica usando su herramienta y materiales', () => {

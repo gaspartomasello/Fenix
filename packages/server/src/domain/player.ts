@@ -3,6 +3,7 @@ import { RUN_STEPS_PER_STAMINA } from '@fenix/shared/combat/combat-rules';
 import { PLAYER_ATTRIBUTES, type Attributes } from '@fenix/shared/combat/vitals';
 import { step, type Direction } from '@fenix/shared/geometry/direction';
 import type { Position } from '@fenix/shared/geometry/position';
+import type { ItemKind } from '@fenix/shared/items/item-catalog';
 import type { AttributeKey } from '@fenix/shared/magic/effects';
 import type { SpellKey, PolymorphForm } from '@fenix/shared/magic/spell-catalog';
 import { isMountKind, type MountKind } from '@fenix/shared/mounts/mount-catalog';
@@ -42,6 +43,12 @@ export const MOVE_IDLE_CREDIT_MS = 200;
 
 export type MoveOutcome = { ok: true } | { ok: false; reason: 'too-fast' | 'blocked' };
 
+/** Lo que apartó un hechizo al empezar: vuelve si falla o lo cortan. */
+export interface CastCost {
+  readonly mana: number;
+  readonly items: readonly { readonly kind: ItemKind; readonly amount: number }[];
+}
+
 export interface PendingCast {
   readonly spell: SpellKey;
   /** A quién va (uno mismo en los que no eligen objetivo). */
@@ -53,6 +60,7 @@ export interface PendingCast {
   /** En qué se transforma (Transformación). */
   readonly form?: PolymorphForm;
   readonly resolveAt: number;
+  readonly cost: CastCost;
 }
 
 export interface PlayerProps {

@@ -10,33 +10,24 @@ nuevo (ver «Módulos del servidor» en `docs/ARQUITECTURA.md`).
 **SphereServer 0.55i / 0.56b**. Vale para todo lo que se
 programe de combate y magia de acá en adelante.
 
-Qué dice la configuración de Sphere (`sphere.ini` de Source-X, cuyos valores por defecto son
-«compatibles con 0.55i»), comparado con Fenix hoy:
+Sphere de fábrica (`sphere.ini` y `CCharFight.cpp` de Source-X, revisados en la etapa 158) comparado
+con Fenix:
 
-| Rasgo                                             | Sphere 0.55i por defecto                                                                                                       | Fenix hoy                                     |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| Orden de lanzado                                  | Sin `MAGICF_PRECAST`: primero el objetivo, después la demora                                                                   | Igual                                         |
-| Lanzado previo (`MAGICF_PRECAST`)                 | Opcional: lanzar primero y elegir el objetivo después                                                                          | No existe                                     |
-| Moverse mientras se lanza                         | Permitido (`MAGICF_FREEZEONCAST` apagado)                                                                                      | Permitido                                     |
-| Tiempo para elegir objetivo                       | Sin límite (`SpellTimeout=0`)                                                                                                  | No aplica (se elige antes)                    |
-| Criaturas que pierden el hechizo al recibir golpe | No (`NPCCanFizzleOnHit=0`)                                                                                                     | Sí                                            |
-| Velocidad del golpe                               | Fórmula propia de Sphere 0.55 (`CombatSpeedEra=0`, `SpeedScaleFactor=15000`): depende de la velocidad del arma y de la energía | Tiempo fijo por arma (`swingMs`), sin energía |
-| Daño mágico y armadura                            | El daño mágico respeta la armadura salvo `MAGICF_IGNOREAR`                                                                     | A revisar                                     |
-| Atacar a un asesino                               | No vuelve criminal (`COMBAT_ATTACK_NOAGGREIVED`, comportamiento viejo de Sphere)                                               | A revisar                                     |
-| Paralizado                                        | Opción vieja: se puede seguir pegando (`COMBAT_PARALYZE_CANSWING`)                                                             | No se puede                                   |
-| Veneno al golpear                                 | Estilo 0.55i (salvo `COMBAT_NOPOISONHIT`)                                                                                      | A revisar                                     |
+| Rasgo                                             | Sphere de fábrica                                              | Fenix                           |
+| ------------------------------------------------- | -------------------------------------------------------------- | ------------------------------- |
+| Orden de lanzado                                  | Primero el objetivo, después la demora                         | Igual                           |
+| Moverse mientras se lanza                         | Permitido                                                      | Igual                           |
+| Criaturas que pierden el hechizo al recibir golpe | No (`NPCCanFizzleOnHit=0`)                                     | Igual (etapa 158)               |
+| Hechizo que falla o se corta                      | No gasta maná ni reactivos (`ManaLoss…` y `ReagentLoss…` en 0) | Igual (etapa 158)               |
+| Daño mágico y armadura                            | La armadura frena, a medias                                    | Igual (etapa 158)               |
+| Velocidad del golpe                               | Según la destreza y el arma                                    | Igual, y cansado pega más lento |
+| Paralizado                                        | No puede pegar (hay una opción para permitirlo)                | Igual                           |
+| Daño que corta el hechizo de un jugador           | Con una probabilidad por hechizo, que está en los guiones      | Siempre, salvo con Protección   |
+| Atacar a un asesino                               | No es delito                                                   | Igual                           |
+| Arma envenenada                                   | Cargas de veneno según la habilidad                            | No hay armas envenenadas        |
 
-Fórmula de golpe citada para esa configuración: demora en segundos =
-15000 ÷ ((energía + 100) × velocidad del arma). Verificarla contra el código de Sphere antes
-de programarla.
-
-**Pendiente**, confirmar con el autor:
-
-- ¿Lanzado previo activado (como en muchos servidores Sphere de combate entre jugadores) o el
-  orden por defecto (primero el objetivo)?
-- ¿Las criaturas pierden el hechizo al recibir golpes, o no (como Sphere por defecto)?
-- ¿Velocidad de golpe con la fórmula de Sphere (más energía, más rápido)?
-- ¿Recibir daño corta el hechizo de un jugador? ¿Con qué probabilidad?
+Quedan como ideas, si el autor las pide: el lanzado previo (`MAGICF_PRECAST`, primero el hechizo y
+después el objetivo) y las armas envenenadas.
 
 ## Caza de recompensas y cabezas
 

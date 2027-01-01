@@ -1056,6 +1056,17 @@ export function resistChance(magicResist: number, circle: SpellCircle): number {
   return Math.max(0, Math.min(0.7, (magicResist - circle * 50) / 1000));
 }
 
+/**
+ * Cuánto de un hechizo para la armadura, como en Sphere (sin `MAGICF_IGNOREAR`):
+ * entre la mitad y el total de un 7 a 35 % de la defensa, y la magia la atraviesa
+ * a medias. Una armadura pesada frena 2 o 3 puntos de cada hechizo.
+ */
+export function magicAbsorb(armor: number, random: () => number): number {
+  const most = Math.floor((armor * (7 + Math.floor(random() * 29))) / 100);
+  const least = Math.floor(most / 2);
+  return Math.floor((least + Math.floor(random() * (most - least + 1))) / 2);
+}
+
 /** Cuántas criaturas invocadas puede tener alguien a la vez. */
 export const MAX_SUMMONS = 2;
 

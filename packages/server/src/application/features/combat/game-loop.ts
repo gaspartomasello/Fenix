@@ -28,12 +28,13 @@ import { canMoveTo, chooseStep, updateTarget } from '../../../domain/creatures/c
 import { rollLoot } from '../../../domain/creatures/loot';
 import {
   landDelayedSpell,
+  refundCast,
   resolveCast,
   type CastOutcome,
   type DelayedSpell,
 } from '../../../domain/magic/spellcasting';
 import type { Mobile } from '../../../domain/mobile';
-import { Player } from '../../../domain/player';
+import { Player, type CastCost } from '../../../domain/player';
 import type { World } from '../../../domain/world';
 import type { EventBus } from '../../kernel/event-bus';
 import type { GameEvents } from '../../kernel/game-events';
@@ -142,23 +143,20 @@ export class GameLoop {
     this.mobiles.sendEffects(player);
   }
 
+  /** El hechizo no salió: vuelven el maná y los reactivos (o el pergamino). */
+  private refund(player: Player, cost: CastCost): void {
+    this.items.publish(refundCast(player, cost, this.world, this.newId), player.id);
+    this.mobiles.sendVitals(player);
+  }
+
   /**
-   * Un golpe corta la concentración de quien está lanzando, salvo con
-   * Protección. A las criaturas también: un mago esquelético al que le pegan
-   * pierde el hechizo (y el maná que gastó).
+   * Un golpe corta la concentración del jugador que está lanzando, salvo con
+   * Protección. A las criaturas no, como en Sphere (`NPCCanFizzleOnHit=0`).
    */
   private disrupt(mobile: Mobile): void {
-    if (mobile instanceof Creature && mobile.pendingCast) {
-      mobile.pendingCast = null;
-      for (const id of this.mobiles.watchers(mobile))
-        this.notifier.send(id, {
-          type: 'system',
-          text: `${mobile.named ? '' : mobile.definition.article === 'una' ? 'La ' : 'El '}${mobile.name} pierde la concentración.`,
-        });
-      return;
-    }
     if (!(mobile instanceof Player) || !mobile.pendingCast) return;
     if (mobile.combat.effect('protection')) return;
+    this.refund(mobile, mobile.pendingCast.cost);
     mobile.pendingCast = null;
     this.notifier.send(mobile.id, {
       type: 'system',
@@ -265,9 +263,10 @@ export class GameLoop {
   }
 
   private finishCast(player: Player, now: number): void {
-    const spellKey = player.pendingCast?.spell;
+    const { spell: spellKey, cost } = player.pendingCast ?? {};
     const outcome = resolveCast(player, this.world, this.newId, now, this.roll);
-    if (!outcome || !spellKey) return;
+    if (!outcome || !spellKey || !cost) return;
+    if (outcome.kind !== 'success' && outcome.kind !== 'delayed') this.refund(player, cost);
     const spell = SPELLS[spellKey];
     if (player.skills.tryGain('magery', this.roll))
       this.mobiles.skillGains([{ player, skill: 'magery' }]);
