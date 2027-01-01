@@ -15,6 +15,8 @@ const WEIGHTS: Partial<Record<ItemKind, number>> = {
   arrow: 0.05,
   bolt: 0.05,
   bandage: 0.05,
+  'severed-head': 4,
+  skull: 1,
   // Muebles: pesan, pero se llevan  hasta la casa.
   'furniture-stool': 5,
   'furniture-chair': 8,

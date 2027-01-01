@@ -59,6 +59,12 @@ export class Reputation {
     return this.refresh(now);
   }
 
+  /** Saldó sus muertes (cobraron su cabeza): vuelve a empezar de cero. */
+  pardon(now: number): boolean {
+    this.murders = 0;
+    return this.refresh(now);
+  }
+
   /** Vuelve a la reputación guardada; las muertes empiezan a olvidarse desde ahora. */
   restore(saved: { fame: number; karma: number; murders: number }, now: number): void {
     this.fame = clamp(saved.fame, FAME_MAX);

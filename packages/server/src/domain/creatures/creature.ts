@@ -71,6 +71,11 @@ export class Creature implements Mobile {
     this.combat = this.freshCombatant();
   }
 
+  /** ¿Tiene nombre propio (un jefe, un buscado) y no el de su especie? */
+  get named(): boolean {
+    return this.name !== this.definition.name;
+  }
+
   get position(): Position {
     return this._position;
   }

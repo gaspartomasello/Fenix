@@ -61,6 +61,8 @@ import { TrackingArrow, TrackingWindow } from '../ui/tracking-window';
 import { StatusWindow, type StatusInfo } from '../ui/status-window';
 import { QuestJournal, QuestOfferWindow } from '../ui/quest-windows';
 import { ContainerWindow } from '../ui/container-window';
+import { AmountPicker } from '../ui/amount-picker';
+import { BountyWindow } from '../ui/bounty-window';
 import { CorpseWindow } from '../ui/corpse-window';
 import { StableWindow } from '../ui/stable-window';
 import { CraftingWindow } from '../ui/crafting-window';
@@ -90,6 +92,7 @@ import {
 } from '../core/hotbar';
 import { WorldCombat } from './world-combat';
 import { WorldCorpses } from './world-corpses';
+import { WorldBoards } from './world-boards';
 import { WorldContainers } from './world-containers';
 import { WorldDoors } from './world-doors';
 import { WorldMounts } from './world-mounts';
@@ -310,6 +313,8 @@ export class GameSession {
     const worldShrines = new WorldShrines(this.game, renderer, tooltip, confirmDialog);
     const worldFurniture = new WorldFurniture(this.game, renderer, tooltip, confirmDialog);
     const worldMounts = new WorldMounts(this.game, renderer, tooltip);
+    const worldBoards = new WorldBoards(this.game, renderer, tooltip);
+    this.setUpBounties(confirmDialog);
     const signWindow = new SignWindow();
     this.hosts.ui.append(signWindow.element);
     new WorldSigns(renderer, tooltip, signWindow);
@@ -336,6 +341,7 @@ export class GameSession {
         !worldCorpses.hasCorpseAt(point) &&
         !worldDoors.hasDoorAt(point) &&
         !worldContainers.hasContainerAt(point) &&
+        !worldBoards.hasBoardAt(point) &&
         !worldShrines.hasShrineAt(point) &&
         !worldFurniture.hasFurnitureAt(point) &&
         !worldMounts.hasPetAt(point) &&
@@ -397,6 +403,7 @@ export class GameSession {
       economy,
       targeting,
       renderer,
+      confirmDialog,
     );
     this.menu = menu;
     if (touch) this.setUpTouch(menu, chat);
@@ -473,6 +480,25 @@ export class GameSession {
     requestAnimationFrame(frame);
   }
 
+  /** Los buscados: el tablón, el capitán de la guardia y la oferta de la víctima. */
+  private setUpBounties(confirm: ConfirmDialog): void {
+    const board = new BountyWindow((npcId) => this.game.deliverHeads(npcId));
+    const picker = new AmountPicker();
+    this.hosts.ui.append(board.window.element, picker.element);
+    this.game.on('bountyBoard', (contents) => board.open(contents));
+    this.game.on('bountyOffer', ({ killer, max }) =>
+      confirm.ask(
+        'Tu asesino',
+        `${killer} te asesinó. ¿Querés ofrecer oro de tu banco por su cabeza? Se lo lleva quien la entregue a la guardia.`,
+        'Ofrecer',
+        () =>
+          void picker.ask('gold', max).then((amount) => {
+            if (amount !== null) this.game.pledgeBounty(amount);
+          }),
+      ),
+    );
+  }
+
   /** Tienda, banco y herrería. */
   private setUpEconomy(drag: DragController): EconomyUi {
     const shop = new ShopWindow({
@@ -494,6 +520,10 @@ export class GameSession {
         // Los vecinos cuentan lo que les pasa (y a veces piden ayuda): lo decide el servidor.
         if (role === 'townsfolk') {
           this.game.talkNpc(id);
+          return;
+        }
+        if (role === 'captain') {
+          this.game.openBounties(id);
           return;
         }
         // Con los guardias se charla: dicen una frase.
@@ -782,6 +812,7 @@ export class GameSession {
     economy: EconomyUi,
     { banner, tilePicker, worldCombat, houses }: Targeting,
     renderer: GameRenderer,
+    confirm: ConfirmDialog,
   ): HudButton[] {
     const self = this.game.self;
     if (!self) return [];
@@ -957,7 +988,21 @@ export class GameSession {
     new WorldPaperdolls(this.game, renderer, viewer, () => equipment.window.show());
     // Cuerpos que se revisan: la ventana se abre con el doble clic y se
     // actualiza cuando alguien saca algo.
-    const corpse = new CorpseWindow(drag, actions, (id) => this.game.lootAll(id));
+    const corpse = new CorpseWindow(
+      drag,
+      actions,
+      (id) => this.game.lootAll(id),
+      ({ corpseId, name, head }) => {
+        if (head !== 'crime') this.game.takeHead(corpseId);
+        else
+          confirm.ask(
+            '¡Cuidado!',
+            `Es el ${name}, que era inocente. Cortarle la cabeza es un crimen, y nadie paga por ella.`,
+            'Cortar igual',
+            () => this.game.takeHead(corpseId),
+          );
+      },
+    );
     this.hosts.ui.append(corpse.window.element);
     this.game.on('corpseChanged', ({ corpse: contents, opened }) => {
       if (!contents) {

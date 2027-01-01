@@ -6,7 +6,7 @@ import {
   drawStatic,
   staticFrame,
 } from '@fenix/art';
-import { CHEST_ART } from '@fenix/shared/housing/furniture';
+import { FIXTURE_ART } from '@fenix/shared/items/fixture-art';
 import type { EntityId, GroundItemSnapshot } from '@fenix/shared/protocol/messages';
 import { Sprite, type Container } from 'pixi.js';
 import { characterDepth, groundItemDepth, staticDepth } from './depth';
@@ -61,11 +61,11 @@ export class ItemLayer {
         sprite.position.set(screen.x, screen.y);
       } else if (item.kind === 'player-corpse' || item.kind === 'player-bones')
         sprite.scale.set(CHARACTER_SCALE * 2.2);
-      const chestArt = CHEST_ART[item.kind];
-      if (chestArt) {
-        // Los cofres de las casas: el baúl de los muebles, de su tamaño y mirando a su lado.
-        const frame = staticFrame(chestArt);
-        sprite.texture = this.textures.custom(`chest:${chestArt}`, () => drawStatic(chestArt, 0));
+      const fixture = FIXTURE_ART[item.kind];
+      if (fixture) {
+        // Los cofres de las casas y el tablón: la pieza del mundo, de su tamaño.
+        const frame = staticFrame(fixture);
+        sprite.texture = this.textures.custom(`fixture:${fixture}`, () => drawStatic(fixture, 0));
         sprite.anchor.set(frame.ground.x / frame.width, frame.ground.y / frame.height);
         sprite.scale.set(ART_SCALE);
         sprite.position.set(screen.x, screen.y);
@@ -97,7 +97,7 @@ export class ItemLayer {
       if (!sprite.visible) continue;
       // El cuerpo de un jugador es grande (una persona tirada): se toca en cualquier parte de él.
       const inside =
-        item.kind === 'player-corpse' || item.kind === 'player-bones' || CHEST_ART[item.kind]
+        item.kind === 'player-corpse' || item.kind === 'player-bones' || FIXTURE_ART[item.kind]
           ? insideDrawing(sprite, point)
           : Math.abs(point.x - sprite.x) <= HALF * 0.7 &&
             Math.abs(point.y - sprite.y) <= HALF * 0.7;

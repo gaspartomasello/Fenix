@@ -10,6 +10,7 @@ export const corpsesModule: ModuleFactory = (kernel) => {
     kernel.items,
     kernel.notifier,
     kernel.social,
+    (player, corpseId) => kernel.events.emit('corpseOpened', { player, corpseId }),
   );
   // El cuerpo de los jugadores: queda al morir y se revisa con doble clic.
   kernel.events.on('playerDied', ({ player }) => corpses.playerDied(player));

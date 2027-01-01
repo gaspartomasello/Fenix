@@ -5,7 +5,7 @@ import type { Player } from '../../domain/player';
 import { isTestCharacter } from '../../domain/testing/test-character';
 import type { World } from '../../domain/world';
 import type { WorldClock } from '../../domain/world-clock';
-import type { Clock, HouseStore, IdGenerator, Notifier, RandomSource } from '../ports';
+import type { BountyStore, Clock, HouseStore, IdGenerator, Notifier, RandomSource } from '../ports';
 import { EventBus } from './event-bus';
 import type { GameEvents } from './game-events';
 import { Guards } from './guards';
@@ -30,6 +30,8 @@ export interface KernelDeps {
   readonly admins?: readonly string[];
   /** Dónde se guardan las casas de los jugadores; sin almacén, duran lo que dura el servidor. */
   readonly houses?: HouseStore;
+  /** Dónde se guardan las recompensas; sin almacén, duran lo que dura el servidor. */
+  readonly bounties?: BountyStore;
 }
 
 /**
@@ -65,6 +67,7 @@ export class GameKernel {
   };
   /** Dónde se guardan las casas (si hay dónde). */
   readonly houseStore: HouseStore | undefined;
+  readonly bountyStore: BountyStore | undefined;
   readonly itemUses = new ItemUses();
   /** Lo que los módulos les hacen decir a los vecinos cuando les hablan. */
   readonly dialogue = new NpcDialogue();
@@ -82,6 +85,7 @@ export class GameKernel {
     this.testCharacters = deps.testCharacters ?? [];
     this.admins = deps.admins ?? [];
     this.houseStore = deps.houses;
+    this.bountyStore = deps.bounties;
     this.items = new ItemNotifications(this.world, this.notifier);
     this.mobiles = new MobileNotifications(this.world, this.notifier, this.clock);
     this.social = new SocialNotifications(this.world, this.clock, this.mobiles, this.notifier);

@@ -303,6 +303,8 @@ export const STATIC_KINDS = [
   // La Tumba de los Reyes (etapa 81).
   'tomb-wall',
   ...SHOP_SIGN_KINDS,
+  // Tablón con los carteles de los buscados
+  'bounty-board',
 ] as const;
 
 export type StaticKind = (typeof STATIC_KINDS)[number];
@@ -482,6 +484,7 @@ export const STATICS: Readonly<Record<StaticKind, StaticDefinition>> = {
   crate: define('crate', 'cajón', true),
   well: define('well', 'aljibe', true),
   lamp: define('lamp', 'farol', true, 5),
+  'bounty-board': define('bounty-board', 'tablón de recompensas', true),
   sign: define('sign', 'cartel', false),
   shrine: define('shrine', 'santuario', true, 4),
   ankh: define('ankh', 'cruz de la resurrección', true, 3),

@@ -153,7 +153,7 @@ export class GameLoop {
       for (const id of this.mobiles.watchers(mobile))
         this.notifier.send(id, {
           type: 'system',
-          text: `${capitalize(mobile.definition.article === 'una' ? 'la' : 'el')} ${mobile.name} pierde la concentración.`,
+          text: `${mobile.named ? '' : mobile.definition.article === 'una' ? 'La ' : 'El '}${mobile.name} pierde la concentración.`,
         });
       return;
     }
@@ -600,7 +600,8 @@ export class GameLoop {
   private warnPetOwner(pet: Creature, attacker: Mobile, now: number): void {
     if (!pet.ownerId || attacker.id === pet.ownerId || now < pet.ownerWarnedUntil) return;
     pet.ownerWarnedUntil = now + PET_WARNING_MS;
-    const article = attacker instanceof Creature ? `${attacker.definition.article} ` : '';
+    const article =
+      attacker instanceof Creature && !attacker.named ? `${attacker.definition.article} ` : '';
     this.notifier.send(pet.ownerId, {
       type: 'system',
       text: `¡${capitalize(article + attacker.name)} ataca a tu ${pet.name}!`,
@@ -714,7 +715,7 @@ export class GameLoop {
     if (killer instanceof Player) {
       this.notifier.send(killer.id, {
         type: 'system',
-        text: `Mataste ${creature.definition.article} ${creature.name}.`,
+        text: `Mataste ${creature.named ? 'a' : creature.definition.article} ${creature.name}.`,
       });
       if (killer.combat.targetId === creature.id) {
         killer.combat.targetId = null;
@@ -758,6 +759,7 @@ export class GameLoop {
       });
       if (changed) this.social.statusChanged(killer);
       else this.social.sendSocial(killer);
+      this.events.emit('playerSlain', { killer, victim, innocent: true });
       return;
     }
     killer.reputation.award(100, 100);
@@ -766,6 +768,7 @@ export class GameLoop {
       text: `Mataste a ${victim.name}, que era ${victim.reputation.notoriety === 'murderer' ? 'un asesino' : 'criminal'}.`,
     });
     this.social.sendSocial(killer);
+    this.events.emit('playerSlain', { killer, victim, innocent: false });
   }
 
   /** El botín queda dentro del cuerpo, que se revisa con doble clic. */
@@ -784,7 +787,7 @@ export class GameLoop {
     for (const id of this.mobiles.watchers(creature)) {
       this.notifier.send(id, {
         type: 'system',
-        text: `El cuerpo ${creature.definition.article === 'una' ? 'de la' : 'del'} ${creature.name} tiene: ${names.join(', ')}. Doble clic para revisarlo.`,
+        text: `El cuerpo ${creature.named ? 'de' : creature.definition.article === 'una' ? 'de la' : 'del'} ${creature.name} tiene: ${names.join(', ')}. Doble clic para revisarlo.`,
       });
     }
   }
