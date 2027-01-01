@@ -147,6 +147,7 @@ export class Assassins {
     const spot = this.freeNear(regionCenter(region), 4);
     if (!spot) return 'Hoy no hay trabajo. Volvé más tarde.';
     const target = this.spawn(victim.kind, spot, victim.name);
+    target.contracted = true;
     const escort = (victim.guards ?? []).map((kind) =>
       this.spawn(kind, this.freeNear(spot, 3) ?? spot),
     );
@@ -159,7 +160,7 @@ export class Assassins {
       done: false,
     });
     const guarded = escort.length > 0 ? ` No anda solo: lo cuidan ${escort.length}.` : '';
-    return `${victim.name}. ${victim.story} Anda por ${place}. ${this.where(place)}${guarded} Tenés ${Math.round(CONTRACT_MS / 60000)} minutos. Y acordate: es gente de paz; al atacarla, quedás marcado como criminal.`;
+    return `${victim.name}. ${victim.story} Anda por ${place}. ${this.where(place)}${guarded} Tenés ${Math.round(CONTRACT_MS / 60000)} minutos. Y acordate: es gente de paz; al atacarla, quedás marcado como criminal. De la multa de la guardia se ocupa el gremio.`;
   }
 
   private pay(player: Player, contract: Contract): string {

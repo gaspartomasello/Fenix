@@ -1,12 +1,15 @@
 /**
  * Lo que se ofrece por un jugador, esté o no conectado: las muertes de
- * inocentes que debe, el oro que pusieron sus víctimas y si cobraron su
+ * inocentes que tiene encima, el oro juntado por su cabeza y si cobraron su
  * cabeza cuando no estaba (al volver a entrar, sus muertes quedan saldadas).
  */
 export interface BountyRecord {
   readonly name: string;
   victims: number;
+  /** El oro juntado por su cabeza: las multas que pagó y lo que ofrecieron sus víctimas. */
   pledged: number;
+  /** Lo que todavía debe de multas: se le descuenta del banco. */
+  debt: number;
   pardon: boolean;
   /** Cuántas veces se cobró ya su cabeza: una cortada antes del último cobro no vale. */
   round: number;
@@ -21,13 +24,14 @@ export function parseBountyList(raw: string): BountyRecord[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry: unknown) => {
     if (typeof entry !== 'object' || entry === null) return [];
-    const { name, victims, pledged, pardon, round } = entry as Record<string, unknown>;
+    const { name, victims, pledged, debt, pardon, round } = entry as Record<string, unknown>;
     if (typeof name !== 'string' || name.length === 0 || name.length > 60) return [];
     return [
       {
         name,
         victims: count(victims),
         pledged: count(pledged),
+        debt: count(debt),
         pardon: pardon === true,
         round: count(round),
       },
