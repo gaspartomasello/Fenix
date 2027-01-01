@@ -523,6 +523,7 @@ export class GameSession {
       renderInventory: () => {
         shop.update(this.game.inventory.backpack);
         stable.update(this.game.inventory.backpack);
+        crafting.update(this.game.inventory.backpack);
         bank?.render(this.game.inventory.bank);
       },
     };

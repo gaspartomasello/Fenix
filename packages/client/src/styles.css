@@ -2272,7 +2272,6 @@ body {
   max-height: calc(100dvh - 12px);
   overflow: auto;
   font-size: 0.85rem;
-  opacity: 0.94;
 }
 
 .touch-ui .window-close {
@@ -5597,4 +5596,215 @@ html:not(.touch-ui) .info-strip .info-chip-icon {
   flex-wrap: wrap;
   gap: 6px;
   justify-content: center;
+}
+
+/* ── Etapa 151: ventanas que se leen ──────────────────────────────────
+ * Las ventanas son de cuero macizo: el mundo no se ve a través del texto
+ * (los paneles fijos, como la vida o los atajos, siguen siendo livianos).
+ */
+.game-window {
+  --color-panel: #1c140e;
+}
+
+/* Habilidades: cada número y su flecha, a la altura del nombre. */
+.skills-list {
+  align-items: center;
+}
+
+/* Una sección sin nada adentro (sin comerciar, por ejemplo) no deja dos líneas seguidas. */
+.social-section:empty {
+  display: none;
+}
+
+/* Casillas de las ventanas: un hueco de bronce con una tilde dorada. */
+.game-window input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  background: radial-gradient(circle at 50% 30%, #0d0805, #1f150c);
+  border: 1px solid var(--bronze);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 3px #000;
+  cursor: pointer;
+}
+.game-window input[type='checkbox']::before {
+  content: '';
+  width: 9px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid #f3d58a;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+  opacity: 0;
+}
+.game-window input[type='checkbox']:checked {
+  border-color: var(--bronze-light);
+  box-shadow:
+    inset 0 1px 3px #000,
+    0 0 5px var(--ember);
+}
+.game-window input[type='checkbox']:checked::before {
+  opacity: 1;
+}
+.game-window input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--bronze-light);
+}
+.options-row {
+  min-height: 24px;
+}
+
+/* Oficios: recetas en casilleros a la izquierda y la elegida a la derecha. */
+.craft-window {
+  width: min(600px, calc(100vw - 16px));
+}
+.craft-tabs {
+  flex-wrap: wrap;
+}
+.craft-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  gap: 10px;
+  height: min(380px, calc(100dvh - 116px));
+}
+.craft-left {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  min-height: 0;
+}
+.craft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  grid-auto-rows: 54px;
+  align-content: start;
+  gap: 5px;
+  padding: 2px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.craft-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: radial-gradient(ellipse at 50% 38%, #3a2a1a, var(--leather) 72%);
+  border: 1px solid var(--bronze-dark);
+  border-top-color: var(--bronze);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+.craft-cell img {
+  width: 44px;
+  height: 44px;
+}
+.craft-cell--ready {
+  border-color: #6f9a5c;
+}
+.craft-cell--locked img {
+  opacity: 0.62;
+  filter: grayscale(0.6);
+}
+.craft-cell:hover,
+.craft-cell:focus-visible,
+.craft-cell[aria-pressed='true'] {
+  border-color: var(--bronze-light);
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 7px var(--ember);
+}
+.craft-min {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 0.66rem;
+  color: #ffb59a;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 3px #000;
+}
+.craft-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, #2a1c11, #1a110a);
+  border: 1px solid var(--bronze-dark);
+  border-radius: 3px;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5);
+}
+.craft-head {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.craft-head img {
+  width: 52px;
+  height: 52px;
+}
+.craft-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.15;
+  color: var(--color-accent);
+  text-shadow: 0 0 6px var(--ember);
+}
+.craft-facts,
+.craft-odds {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+.craft-odds {
+  font-size: 0.8rem;
+  color: #b9dca6;
+}
+.craft-odds--locked {
+  color: #ffb59a;
+}
+.craft-materials {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 0.82rem;
+}
+.craft-materials li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.craft-materials img {
+  width: 26px;
+  height: 26px;
+}
+.craft-materials strong {
+  font-variant-numeric: tabular-nums;
+  color: #b9dca6;
+}
+.craft-materials .craft-missing strong {
+  color: #ffb59a;
+}
+.craft-make {
+  flex: none;
+  align-self: center;
+  padding: 0.35rem 1.1rem;
+  font-size: 0.85rem;
+}
+.craft-make:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
