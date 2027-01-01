@@ -4,6 +4,7 @@ import { chatModule } from './features/chat/chat.module';
 import { combatModule } from './features/combat/combat.module';
 import { containersModule } from './features/containers/containers.module';
 import { corpsesModule } from './features/corpses/corpses.module';
+import { dreadModule } from './features/dread/dread.module';
 import { doorsModule } from './features/doors/doors.module';
 import { dyeingModule } from './features/dyeing/dyeing.module';
 import { economyModule } from './features/economy/economy.module';
@@ -52,6 +53,8 @@ export const ALL_MODULES: readonly ModuleFactory[] = [
   corpsesModule,
   doorsModule,
   socialModule,
+  // El miedo va antes que la vida del pueblo: quien escapa no pasea.
+  dreadModule,
   townLifeModule,
   containersModule,
   booksModule,

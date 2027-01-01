@@ -1,3 +1,4 @@
+import { askedPrice, tradeTerms } from '@fenix/shared/social/dread';
 import { hasLineOfSight } from '@fenix/shared/rules/line-of-sight';
 import { VENDOR_RANGE } from '@fenix/shared/economy/vendors';
 import { tileDistance } from '@fenix/shared/geometry/position';
@@ -43,7 +44,11 @@ export class MountActions {
       return this.say(playerId, `Acercate a ${vendor.name} para comprar.`);
     if (player.mount || this.world.petOf(playerId))
       return this.say(playerId, 'Ya tenés una montura. Cuidala bien.');
-    const { price, name, article } = MOUNTS[kind];
+    const terms = tradeTerms(player.notoriety, this.world.map, vendor.position);
+    if (terms.refuses)
+      return this.say(playerId, `${vendor.name}: «No le vendo a asesinos. Andate».`);
+    const { name, article } = MOUNTS[kind];
+    const price = askedPrice(MOUNTS[kind].price, terms);
     const changes = emptyChanges();
     if (!this.world.items.consumeFromBackpack(playerId, 'gold', price, changes))
       return this.say(

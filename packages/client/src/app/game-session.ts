@@ -1,3 +1,4 @@
+import { tradeTerms, type TradeTerms } from '@fenix/shared/social/dread';
 import { isCraftSkill } from '@fenix/shared/economy/crafting';
 import { SPELLS, type SpellKey } from '@fenix/shared/magic/spell-catalog';
 import { formatGameTime } from '@fenix/shared/rules/daylight';
@@ -499,6 +500,14 @@ export class GameSession {
     );
   }
 
+  /** Cómo lo trata un comerciante según su fama (los asesinos pagan más o no compran). */
+  private termsOf(vendorId: string): TradeTerms {
+    const { map, self } = this.game;
+    const vendor = this.game.entity(vendorId);
+    if (!map || !self || !vendor) return { refuses: false, factor: 1 };
+    return tradeTerms(self.notoriety, map, vendor.position);
+  }
+
   /** Tienda, banco y herrería. */
   private setUpEconomy(drag: DragController): EconomyUi {
     const shop = new ShopWindow({
@@ -544,9 +553,9 @@ export class GameSession {
           bank?.window.show();
         } else if (role === 'stablemaster') {
           stable.update(this.game.inventory.backpack);
-          stable.open(id);
+          stable.open(id, this.termsOf(id));
         } else {
-          shop.open(id, role);
+          shop.open(id, role, this.termsOf(id));
           shop.update(this.game.inventory.backpack);
         }
       },

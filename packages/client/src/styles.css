@@ -975,6 +975,19 @@ body {
   color: var(--color-text-muted);
 }
 
+.shop-note {
+  margin: 0;
+  padding: 3px 8px;
+  border-left: 3px solid #a8321e;
+  background: rgba(90, 16, 8, 0.35);
+  color: #ffb39e;
+  font-size: 0.85rem;
+}
+
+.shop-note[hidden] {
+  display: none;
+}
+
 .shop-gold {
   margin: 0;
   font-size: 0.85rem;

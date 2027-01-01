@@ -86,6 +86,14 @@ export class CharacterView {
   private readonly targetRing = new Graphics()
     .ellipse(0, 0, 17, 8)
     .stroke({ color: 0xff3b30, width: 2, alpha: 0.9 });
+  /** Penumbra rojiza a los pies de un asesino. */
+  private readonly dread = new Graphics()
+    .ellipse(0, 0, 44, 21)
+    .fill({ color: 0x1a0204, alpha: 0.22 })
+    .ellipse(0, 0, 33, 16)
+    .fill({ color: 0x2a0406, alpha: 0.26 })
+    .ellipse(0, 0, 23, 11)
+    .fill({ color: 0x4a080a, alpha: 0.3 });
   private readonly healthBar = new Graphics();
   private readonly nameLabel: Text;
   private readonly overhead = new Container();
@@ -137,7 +145,8 @@ export class CharacterView {
     this.nameLabel.anchor.set(0.5, 1);
     this.syncLayout();
 
-    this.container.addChild(this.targetRing, this.shadow, this.sprite);
+    this.dread.visible = false;
+    this.container.addChild(this.dread, this.targetRing, this.shadow, this.sprite);
     this.labels.addChild(this.healthBar, this.nameLabel, this.overhead, this.combatTexts);
   }
 
@@ -329,6 +338,7 @@ export class CharacterView {
     this.prepareCycle();
 
     this.targetRing.visible = state.targeted && !this.entity.dead;
+    this.syncDread(now);
     this.syncHealthBar(state.targeted);
     this.syncName();
     this.syncOverhead();
@@ -372,6 +382,13 @@ export class CharacterView {
       entity.mount,
       entity.hues,
     );
+  }
+
+  /** Alrededor de un asesino el suelo se oscurece y late despacio. */
+  private syncDread(now: number): void {
+    const { entity } = this;
+    this.dread.visible = entity.isPlayer && entity.notoriety === 'murderer' && !entity.dead;
+    if (this.dread.visible) this.dread.alpha = 0.8 + Math.sin(now / 600) * 0.2;
   }
 
   /** Nombre con las siglas del gremio, coloreado según la reputación. */
