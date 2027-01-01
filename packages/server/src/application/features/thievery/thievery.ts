@@ -1,3 +1,4 @@
+import { hasLineOfSight } from '@fenix/shared/rules/line-of-sight';
 import { VENDORS } from '@fenix/shared/economy/vendors';
 import { tileDistance, type Position } from '@fenix/shared/geometry/position';
 import { ITEMS, type ItemKind } from '@fenix/shared/items/item-catalog';
@@ -75,6 +76,8 @@ export class Thievery {
       return this.say(player, 'Necesitás una ganzúa en la mochila.');
     if (tileDistance(player.position, position) > THIEF_RANGE)
       return this.say(player, 'Acercate al cofre para forzar la cerradura.');
+    if (!hasLineOfSight(this.world.map, player.position, position))
+      return this.say(player, 'Hay una pared en el medio.');
     const containerId = `static:${position.x}:${position.y}`;
     const name = this.containers.describe(containerId);
     if (!name) return this.say(player, 'Ahí no hay ninguna cerradura.');
@@ -176,6 +179,10 @@ export class Thievery {
     if (target instanceof Player && target.combat.isDead) return null;
     if (tileDistance(player.position, target.position) > THIEF_RANGE) {
       this.say(player, `Tenés que estar al lado de ${target.name}.`);
+      return null;
+    }
+    if (!hasLineOfSight(this.world.map, player.position, target.position)) {
+      this.say(player, `Hay una pared entre ${target.name} y vos.`);
       return null;
     }
     return target;

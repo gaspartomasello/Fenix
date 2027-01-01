@@ -21,8 +21,15 @@ export function hasLineOfSight(map: TileMap, from: Position, to: Position): bool
     const doubled = error * 2;
     const stepX = doubled > -dy;
     const stepY = doubled < dx;
-    if (stepX && stepY && map.blocksSight({ x: x + sx, y }) && map.blocksSight({ x, y: y + sy }))
-      return false;
+    const here = { x, y };
+    const next = { x: stepX ? x + sx : x, y: stepY ? y + sy : y };
+    if (stepX && stepY) {
+      const shut = (side: Position): boolean =>
+        map.blocksSight(side) ||
+        map.wallBetween(here, side, true) ||
+        map.wallBetween(side, next, true);
+      if (shut({ x: next.x, y }) && shut({ x, y: next.y })) return false;
+    } else if (map.wallBetween(here, next, true)) return false;
     if (stepX) {
       error -= dy;
       x += sx;

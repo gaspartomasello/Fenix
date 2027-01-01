@@ -1,7 +1,7 @@
 import { directionBetween } from '@fenix/shared/geometry/direction';
 import { tileDistance, type Position } from '@fenix/shared/geometry/position';
 import { GUARD_CALL_RANGE } from '@fenix/shared/social/guards';
-import { MOVE_DURATION_MS } from '@fenix/shared/rules/movement';
+import { canStep, MOVE_DURATION_MS } from '@fenix/shared/rules/movement';
 import { Creature } from '../../../domain/creatures/creature';
 import type { Mobile } from '../../../domain/mobile';
 import type { Npc } from '../../../domain/npcs/npc';
@@ -218,7 +218,9 @@ export class TownLife {
           (!this.free({ x: from.x + dx, y: from.y }) || !this.free({ x: from.x, y: from.y + dy }))
         )
           continue;
-        if (!this.free(next)) continue;
+        const heading = directionBetween(from, next);
+        if (!this.free(next) || heading === null || !canStep(this.world.map, from, heading))
+          continue;
         const d = tileDistance(next, goal) + (dx && dy ? 0.1 : 0);
         if (d < bestDistance) {
           best = next;

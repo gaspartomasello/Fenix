@@ -130,7 +130,7 @@ describe('casas de los jugadores', () => {
     expect(world.items.get(deed.id)).toBeUndefined();
     const layout = houseLayout('stone-cottage');
     // Las paredes no se pasan y adentro hay piso de laja.
-    expect(world.map.isWalkable(origin)).toBe(false);
+    expect(world.map.hasBlockingStatic(origin)).toBe(true);
     expect(world.map.terrainAt({ x: origin.x + 2, y: origin.y + 2 })).toBe(Terrain.Flagstone);
     const chests = world.items.all().filter((i) => i.kind === 'house-chest');
     expect(chests).toHaveLength(HOUSE_PLANS['stone-cottage'].chests);
@@ -282,7 +282,7 @@ describe('casas de los jugadores', () => {
     world.items.remove(apple.id);
     app.handle(ana.id, { type: 'houseAction', houseId, action: 'demolish' });
     expect(lastSystem(notifier)).toMatch(/Demoliste/);
-    expect(world.map.isWalkable(origin)).toBe(true);
+    expect(world.map.hasBlockingStatic(origin)).toBe(false);
     expect(world.items.backpackOf(ana.id).some((i) => i.kind === HOUSE_DEEDS['plank-house'])).toBe(
       true,
     );
@@ -327,7 +327,7 @@ describe('casas de los jugadores', () => {
     first.app.saveAll();
 
     const again = createField(first.store);
-    expect(again.world.map.isWalkable(origin)).toBe(false);
+    expect(again.world.map.hasBlockingStatic(origin)).toBe(true);
     const restored = again.world.items.all().find((i) => i.kind === 'house-chest');
     expect(restored).toBeDefined();
     expect(again.world.items.contentsOf(restored?.id ?? '')[0]?.kind).toBe('ruby');
@@ -344,7 +344,7 @@ describe('casas de los jugadores', () => {
 
     // Otro mundo: la casa no está, y la dueña encuentra la escritura en el banco.
     const other = createField(first.store, 'otro-mundo');
-    expect(other.world.map.isWalkable(origin)).toBe(true);
+    expect(other.world.map.hasBlockingStatic(origin)).toBe(false);
     const back = other.join('Ana');
     expect(
       other.world.items.bankOf(back.id).some((i) => i.kind === HOUSE_DEEDS['stone-cottage']),
@@ -441,7 +441,7 @@ describe('casas a medida', () => {
   it('el lote se levanta vacío y se construye pagando con oro (de la mochila y del banco)', () => {
     const { world, notifier, ana, origin, send } = setup();
     expect(lastSystem(notifier)).toMatch(/Diseñar la casa/);
-    expect(world.map.isWalkable(origin)).toBe(true);
+    expect(world.map.hasBlockingStatic(origin)).toBe(false);
     world.items.add('ahorros', 'gold', 20000, {
       type: 'bank',
       ownerId: ana.id,
@@ -455,7 +455,7 @@ describe('casas a medida', () => {
       world.items.countInBackpack(ana.id, 'gold') +
       (world.items.bankOf(ana.id).find((i) => i.kind === 'gold')?.amount ?? 0);
     expect(after).toBe(before - cost.gold);
-    expect(world.map.isWalkable(origin)).toBe(false);
+    expect(world.map.hasBlockingStatic(origin)).toBe(true);
     const chest = world.items.all().find((i) => i.kind === 'house-chest');
     expect(chest?.location).toEqual({
       type: 'ground',
@@ -491,7 +491,7 @@ describe('casas a medida', () => {
     send(inner, 'materials');
     expect(lastSystem(notifier)).toMatch(/La obra está lista/);
     expect(world.items.contentsOf(chest?.id ?? '')).toHaveLength(0);
-    expect(world.map.isWalkable({ x: origin.x + 3, y: origin.y + 3 })).toBe(false);
+    expect(world.map.hasBlockingStatic({ x: origin.x + 3, y: origin.y + 3 })).toBe(true);
 
     // Sacarla devuelve la mitad de las piedras, sin cobrar nada.
     send(cottage(), 'gold');
@@ -552,13 +552,13 @@ describe('casas a medida', () => {
     first.app.saveAll();
 
     const second = createField(store);
-    expect(second.world.map.isWalkable(origin)).toBe(false);
+    expect(second.world.map.hasBlockingStatic(origin)).toBe(true);
     const back = second.join('Ana');
     back.teleport({ x: sign.x + 1, y: sign.y });
     second.app.handle(back.id, { type: 'houseAction', houseId, action: 'demolish' });
     second.app.handle(back.id, { type: 'houseAction', houseId, action: 'demolish' });
     expect(lastSystem(second.notifier)).toMatch(/De la obra te devolvieron/);
-    expect(second.world.map.isWalkable(origin)).toBe(true);
+    expect(second.world.map.hasBlockingStatic(origin)).toBe(false);
     expect(
       second.world.items.backpackOf(back.id).some((i) => i.kind === HOUSE_DEEDS['lot-small']),
     ).toBe(true);

@@ -5,7 +5,9 @@ import {
   GROUND_DECOR,
   SEATS,
   STATICS,
+  WallEdge,
   blocksSight,
+  wallEdges,
   type StaticKind,
   type StaticPlacement,
 } from './statics';
@@ -136,6 +138,9 @@ export class TileMap {
   private anchoredLeft = Infinity;
   /** Tiles que tapan la vista por un objeto fijo (paredes, rejas, puertas). */
   private readonly opaque: Uint8Array;
+  /** Paredes finas de cada tile: qué bordes cierran al paso y a la vista (bits de `thinBits`). */
+  private readonly thin: Uint8Array;
+  private readonly builtThin = new Map<number, number>();
   /** Asientos por tile (sillas, bancos, tronos). */
   private readonly seats = new Map<number, Direction | 'any'>();
   /** Puertas por tile, y cuáles están abiertas (lo único del mapa que cambia). */
@@ -177,27 +182,18 @@ export class TileMap {
     this.blocked = new Uint8Array(data.width * data.height);
     this.opaque = new Uint8Array(data.width * data.height);
     this.occupied = new Uint8Array(data.width * data.height);
+    this.thin = new Uint8Array(data.width * data.height);
     for (const placed of this.statics) {
       const level = GROUND_DECOR.has(placed.kind) ? 1 : 2;
       this.eachTile(placed, (i) => (this.occupied[i] = Math.max(this.occupied[i] ?? 0, level)));
-      if (blocksSight(placed.kind)) {
-        const side = STATICS[placed.kind].footprint;
-        for (let dy = 0; dy < side; dy++)
-          for (let dx = 0; dx < side; dx++) {
-            const tile = { x: placed.x + dx, y: placed.y + dy };
-            if (this.contains(tile)) this.opaque[tile.y * this.width + tile.x] = 1;
-          }
-      }
+      const thin = thinBits(placed.kind);
+      if (thin) this.eachTile(placed, (i) => (this.thin[i] = (this.thin[i] ?? 0) | thin));
+      else if (blocksSight(placed.kind)) this.eachTile(placed, (i) => (this.opaque[i] = 1));
       const seat = SEATS[placed.kind];
       if (seat !== undefined) this.seats.set(placed.y * this.width + placed.x, seat);
       if (DOORS[placed.kind]) this.doors.set(placed.y * this.width + placed.x, placed.kind);
-      const { blocking, footprint } = STATICS[placed.kind];
-      if (!blocking) continue;
-      for (let dy = 0; dy < footprint; dy++)
-        for (let dx = 0; dx < footprint; dx++) {
-          const tile = { x: placed.x + dx, y: placed.y + dy };
-          if (this.contains(tile)) this.blocked[tile.y * this.width + tile.x] = 1;
-        }
+      if (STATICS[placed.kind].blocking && !thin)
+        this.eachTile(placed, (i) => (this.blocked[i] = 1));
     }
   }
 
@@ -277,12 +273,13 @@ export class TileMap {
   hasBlockingStatic(position: Position): boolean {
     if (!this.contains(position)) return false;
     const i = position.y * this.width + position.x;
-    return this.blocked[i] !== 0 || this.builtBlocked.has(i);
+    return this.blocked[i] !== 0 || this.builtBlocked.has(i) || this.thinAt(i) !== 0;
   }
 
   /**
    * ¿Hay algún objeto fijo en el tile, aunque no tape (un cartel, unas flores)?
-   * Con `decorOk`, los adornos bajos del suelo no cuentan.
+   * Con `decorOk`, los adornos bajos del suelo no cuentan. Las paredes de una casa
+   * construida tampoco: contra ellas se ponen muebles.
    */
   hasStaticAt(position: Position, decorOk = false): boolean {
     if (!this.contains(position)) return false;
@@ -309,6 +306,25 @@ export class TileMap {
     if (this.decks.has(i)) return true;
     if (!TERRAINS[terrain].walkable) return false;
     return (this.blocked[i] === 0 && !this.builtBlocked.has(i)) || this.openDoors.has(i);
+  }
+
+  /**
+   * ¿Hay una pared fina (o una puerta cerrada) entre dos tiles que comparten un
+   * lado? Con `sight`, solo las que tapan la vista (una cerca baja no).
+   */
+  wallBetween(a: Position, b: Position, sight = false): boolean {
+    // La pared está en el borde de atrás del tile de más adelante.
+    const front = b.x > a.x || b.y > a.y ? b : a;
+    if (!this.contains(front)) return false;
+    const i = front.y * this.width + front.x;
+    const bits = this.thinAt(i);
+    if (bits === 0 || this.openDoors.has(i)) return false;
+    const edge = a.x === b.x ? WallEdge.North : WallEdge.West;
+    return (bits & (sight ? edge << SIGHT_SHIFT : edge)) !== 0;
+  }
+
+  private thinAt(i: number): number {
+    return (this.thin[i] ?? 0) | (this.builtThin.get(i) ?? 0);
   }
 
   /**
@@ -418,12 +434,14 @@ export class TileMap {
     this.removeStructure(structure.id);
     this.built.set(structure.id, structure);
     for (const placed of structure.statics) {
-      const { blocking } = STATICS[placed.kind];
-      const sight = blocksSight(placed.kind);
+      const thin = thinBits(placed.kind);
+      const blocking = STATICS[placed.kind].blocking && !thin;
+      const sight = blocksSight(placed.kind) && !thin;
       this.eachTile(placed, (i) => {
-        bump(this.builtStatics, i, 1);
+        if (!thin || DOORS[placed.kind]) bump(this.builtStatics, i, 1);
         if (blocking) bump(this.builtBlocked, i, 1);
         if (sight) bump(this.builtOpaque, i, 1);
+        if (thin) this.builtThin.set(i, (this.builtThin.get(i) ?? 0) | thin);
       });
       if (!this.contains(placed)) continue;
       const i = placed.y * this.width + placed.x;
@@ -450,12 +468,14 @@ export class TileMap {
     if (!structure) return undefined;
     this.built.delete(id);
     for (const placed of structure.statics) {
-      const { blocking } = STATICS[placed.kind];
-      const sight = blocksSight(placed.kind);
+      const thin = thinBits(placed.kind);
+      const blocking = STATICS[placed.kind].blocking && !thin;
+      const sight = blocksSight(placed.kind) && !thin;
       this.eachTile(placed, (i) => {
-        bump(this.builtStatics, i, -1);
+        if (!thin || DOORS[placed.kind]) bump(this.builtStatics, i, -1);
         if (blocking) bump(this.builtBlocked, i, -1);
         if (sight) bump(this.builtOpaque, i, -1);
+        if (thin) this.builtThin.delete(i);
       });
       if (!this.contains(placed)) continue;
       const i = placed.y * this.width + placed.x;
@@ -566,6 +586,20 @@ export class TileMap {
       ...(this.heights ? { heights: this.heights } : {}),
     };
   }
+}
+
+const SIGHT_SHIFT = 2;
+const THIN_MARK = 16;
+
+/**
+ * Lo que anota en su tile una pared fina: los bordes que cierra al paso (bits 0
+ * y 1), los que tapan la vista (2 y 3) y una marca de que está (un poste no
+ * cierra nada, pero ahí no se construye). Cero si no es una pared fina.
+ */
+function thinBits(kind: StaticKind): number {
+  const edges = wallEdges(kind);
+  if (edges === null) return 0;
+  return THIN_MARK | edges | (blocksSight(kind) ? edges << SIGHT_SHIFT : 0);
 }
 
 /** Suma (o resta) uno a la cuenta de un tile; en cero, lo saca. */

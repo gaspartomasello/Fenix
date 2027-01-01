@@ -31,13 +31,14 @@ describe('TileMap', () => {
     });
     const door = { x: 1, y: 0 };
     expect(doorMap.doorAt(door)).toBe('door-y');
-    expect(doorMap.isWalkable(door)).toBe(false);
+    const west = { x: 0, y: 0 };
+    expect(doorMap.wallBetween(west, door)).toBe(true);
     expect(doorMap.setDoorOpen(door, true)).toBe(true);
-    expect(doorMap.isWalkable(door)).toBe(true);
+    expect(doorMap.wallBetween(west, door)).toBe(false);
     expect(doorMap.openDoorPositions()).toEqual([door]);
     expect(doorMap.setDoorOpen(door, true)).toBe(false);
     doorMap.setDoorOpen(door, false);
-    expect(doorMap.isWalkable(door)).toBe(false);
+    expect(doorMap.wallBetween(door, west)).toBe(true);
     // Donde no hay puerta no pasa nada.
     expect(doorMap.setDoorOpen({ x: 0, y: 0 }, true)).toBe(false);
   });

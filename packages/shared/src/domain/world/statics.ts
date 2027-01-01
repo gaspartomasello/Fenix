@@ -348,6 +348,34 @@ export function blocksSight(kind: StaticKind): boolean {
   return SIGHT_BLOCKERS.test(kind);
 }
 
+/** Los bordes de un tile que puede cerrar una pared: el de arriba (norte) y el de la izquierda (oeste). */
+export const WallEdge = { North: 1, West: 2 } as const;
+
+const THIN =
+  /^(?:.+-)?(?:wall|window|rampart|palisade|fence|parapet|door)-(x|y|corner|post)(?:-[lr])?$/;
+
+/**
+ * Paredes finas: se dibujan sobre el borde de atrás de su tile y cierran ese
+ * borde, no el tile (adelante de la pared se puede pararse). Devuelve qué
+ * bordes cierra (`WallEdge`; un poste no cierra ninguno) o null si el objeto
+ * ocupa el tile entero (un árbol, una torre, la pared de una cueva).
+ */
+export function wallEdges(kind: StaticKind): number | null {
+  if (!STATICS[kind].blocking) return null;
+  switch (THIN.exec(kind)?.[1]) {
+    case 'x':
+      return WallEdge.North;
+    case 'y':
+      return WallEdge.West;
+    case 'corner':
+      return WallEdge.North | WallEdge.West;
+    case 'post':
+      return 0;
+    default:
+      return null;
+  }
+}
+
 /**
  * Asientos: al quedarse quieto sobre uno, el personaje se sienta mirando
  * hacia donde mira el asiento (`any`: hacia donde venía mirando).

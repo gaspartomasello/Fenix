@@ -19,6 +19,7 @@ import {
   houseFront,
   houseOrigin,
   houseStructure,
+  indoorsAt,
   insideHouse,
   placementProblem,
   slotsNeeded,
@@ -60,7 +61,8 @@ function reach(map: TileMap, from: Position): Set<string> {
     if (jump) next.push(jump);
     for (const p of next) {
       const key = `${p.x},${p.y}`;
-      if (seen.has(key) || (!map.isWalkable(p) && !map.doorAt(p))) continue;
+      if (seen.has(key) || !map.isWalkable(p)) continue;
+      if (p !== jump && map.wallBetween(at, p) && !map.doorAt(p) && !map.doorAt(at)) continue;
       seen.add(key);
       queue.push(p);
     }
@@ -123,9 +125,10 @@ describe('casas de los jugadores', () => {
     map.addStructure(houseStructure(site));
     const [door] = houseDoors(site);
     if (!door) throw new Error('sin puerta');
-    expect(map.isWalkable(door)).toBe(false);
+    const inside = { x: door.x, y: door.y - 1 };
+    expect(map.wallBetween(door, inside)).toBe(true);
     map.setDoorOpen(door, true);
-    expect(map.isWalkable(door)).toBe(true);
+    expect(map.wallBetween(door, inside)).toBe(false);
     // El primer piso se ve encima del piso de adentro de la planta baja.
     const slot = site.slots[0] as Position;
     const layout = houseLayout('stone-house');
@@ -139,17 +142,29 @@ describe('casas de los jugadores', () => {
     expect(map.regionAt({ x: site.x + 2, y: site.y + 2 })?.name).toBe('Casa de Ana');
   });
 
+  it('pegado a la pared del este o del sur, del lado de la calle, se está afuera', () => {
+    const site = siteOf('stone-house');
+    const { interior } = houseLayout('stone-house');
+    const at = (x: number, y: number): Position => ({ x: site.x + x, y: site.y + y });
+    expect(indoorsAt(site, at(0, 0))).toBe(true);
+    expect(indoorsAt(site, at(interior.x1, interior.y1))).toBe(true);
+    expect(indoorsAt(site, at(interior.x1 + 1, interior.y1))).toBe(false);
+    expect(indoorsAt(site, at(interior.x1, interior.y1 + 1))).toBe(false);
+  });
+
   it('demolida, el mapa vuelve a ser como antes', () => {
     const map = field();
     const site = siteOf('basalt-tower');
     const before = { x: site.x + 3, y: site.y + 3 };
     const wall = { x: site.x, y: site.y };
     map.addStructure(houseStructure(site));
-    expect(map.isWalkable(wall)).toBe(false);
+    expect(map.hasBlockingStatic(wall)).toBe(true);
+    expect(map.wallBetween({ x: wall.x, y: wall.y - 1 }, wall)).toBe(true);
     expect(map.terrainAt(before)).toBe(Terrain.StoneTiles);
     expect(map.anchoredFloors().length).toBe(3);
     map.removeStructure(site.id);
-    expect(map.isWalkable(wall)).toBe(true);
+    expect(map.hasBlockingStatic(wall)).toBe(false);
+    expect(map.wallBetween({ x: wall.x, y: wall.y - 1 }, wall)).toBe(false);
     expect(map.terrainAt(before)).toBe(G);
     expect(map.anchoredFloors()).toHaveLength(0);
     expect(map.structureAt(before)).toBeUndefined();
