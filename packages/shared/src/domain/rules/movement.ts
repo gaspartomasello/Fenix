@@ -25,8 +25,9 @@ export function moveDuration(mode: MoveMode, mounted = false): number {
 }
 
 /**
- * Regla compartida de paso: el destino debe ser transitable y, en diagonal,
- * no se puede "cortar esquinas" entre dos tiles bloqueados.
+ * Regla compartida de paso: el destino debe ser transitable, sin una pared en
+ * el borde que se cruza. En diagonal hace falta poder ir por alguno de los dos
+ * costados: no se "cortan esquinas" ni se pasa por donde se juntan dos paredes.
  */
 export function canStep(map: TileMap, from: Position, direction: Direction): boolean {
   const offset = directionOffset(direction);
@@ -34,11 +35,13 @@ export function canStep(map: TileMap, from: Position, direction: Direction): boo
   if (!map.isWalkable(target)) return false;
 
   const isDiagonal = offset.x !== 0 && offset.y !== 0;
-  if (!isDiagonal) return true;
+  if (!isDiagonal) return !map.wallBetween(from, target);
 
   const sideA = { x: from.x + offset.x, y: from.y };
   const sideB = { x: from.x, y: from.y + offset.y };
-  return map.isWalkable(sideA) || map.isWalkable(sideB);
+  const opens = (side: Position): boolean =>
+    map.isWalkable(side) && !map.wallBetween(from, side) && !map.wallBetween(side, target);
+  return opens(sideA) || opens(sideB);
 }
 
 /**

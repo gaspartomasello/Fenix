@@ -417,7 +417,7 @@ function reachable(map: TileMap, from: Position): Set<string> {
     ] as const) {
       const next = { x: current.x + dx, y: current.y + dy };
       const key = `${next.x},${next.y}`;
-      if (seen.has(key) || !map.isWalkable(next)) continue;
+      if (seen.has(key) || !map.isWalkable(next) || map.wallBetween(current, next)) continue;
       seen.add(key);
       queue.push(next);
     }

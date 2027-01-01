@@ -137,9 +137,14 @@ export function insideHouse(site: HouseSite, position: Position): boolean {
  * (la planta baja o un piso alto); el patio sin piso es de afuera.
  */
 export function indoorsAt(site: HouseSite, position: Position): boolean {
-  if (!site.design || !HOUSE_PLANS[site.kind].lot) return insideHouse(site, position);
   const layout = siteLayout(site);
   const local = { x: position.x - site.x, y: position.y - site.y };
+  // Las paredes del este y del sur están en el borde de la última columna y la última
+  // fila: parado ahí ya se está afuera.
+  if (!site.design || !HOUSE_PLANS[site.kind].lot)
+    return (
+      insideHouse(site, position) && local.x !== layout.width - 1 && local.y !== layout.height - 1
+    );
   if (local.x >= 0 && local.y >= 0 && local.x < layout.width && local.y < layout.height)
     return designFloorAt(site.kind, site.design, 0, local);
   return layout.levels.some((level, i) => {

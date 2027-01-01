@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { Terrain } from '@fenix/shared/world/terrain';
 import { drawTerrainTile, TERRAIN_ART_SIZE, TERRAIN_VARIANTS } from './terrain-art';
 
-describe('adoquines de azotea', () => {
-  const tiles = Array.from({ length: TERRAIN_VARIANTS }, (_, v) =>
-    drawTerrainTile(Terrain.RoofCobble, v),
-  );
+describe.each([
+  ['adoquines de azotea', Terrain.RoofCobble],
+  ['lajas', Terrain.Flagstone],
+])('%s', (_name, terrain) => {
+  const tiles = Array.from({ length: TERRAIN_VARIANTS }, (_, v) => drawTerrainTile(terrain, v));
 
   it('cada variante tiene sus piedras, para que no se note la repetición', () => {
     const drawings = new Set(tiles.map((t) => Array.from(t.data).join()));

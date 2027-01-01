@@ -389,34 +389,22 @@ const STYLES: Readonly<Record<Terrain, TerrainStyle>> = {
     },
   },
   [Terrain.Flagstone]: {
-    varies: false,
-    base: [140, 132, 116],
+    varies: 'whole',
+    base: [134, 128, 116],
     paint(u, v, seed) {
-      // Lajas irregulares de piedra, con pasto ralo en las juntas.
-      let best = 9;
-      let second = 9;
-      let id = 0;
-      for (let i = 0; i < 5; i++) {
-        const cx = 0.15 + hash(i, 1, seed) * 0.7;
-        const cy = 0.15 + hash(i, 2, seed) * 0.7;
-        for (const [ox, oy] of [
-          [0, 0],
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ] as const) {
-          const d = Math.hypot(u - cx - ox, v - cy - oy);
-          if (d < best) {
-            second = best;
-            best = d;
-            id = i;
-          } else if (d < second) second = d;
-        }
-      }
-      if (second - best < 0.035) return [86, 100, 62];
-      const base = mix([118, 112, 100], [168, 160, 144], hash(id, 3, seed));
-      return mix(base, shade(base, 1.08), fbm(u, v, seed, 6, 2));
+      // Losas grandes y chicas, trabadas: las que cruzan a los tiles vecinos son iguales en
+      // todas las variantes (así empalman) y las del medio cambian de corte y de tono.
+      const { left, top, width, height, tone, own } = flagstoneAt(u * 4, v * 4, seed);
+      const x = u * 4 - left;
+      const y = v * 4 - top;
+      const edgeX = Math.min(x, width - x);
+      const edgeY = Math.min(y, height - y);
+      const edge = Math.min(edgeX, edgeY);
+      if (edge < 0.07 || edgeX + edgeY < 0.26) return [78, 73, 65];
+      const base = mix([118, 110, 102], [157, 148, 138], tone);
+      const worn = fbm(u, v, own, 5, 3);
+      const bevel = edge < 0.19 ? (Math.min(x, y) < 0.19 ? 1.1 : 0.86) : 1;
+      return shade(base, bevel * (0.93 + worn * 0.14));
     },
   },
   [Terrain.Path]: {
@@ -763,6 +751,41 @@ const STYLES: Readonly<Record<Terrain, TerrainStyle>> = {
     },
   },
 };
+
+interface Slab {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  /** Qué tan clara es la piedra (0–1) y la semilla de su textura. */
+  readonly tone: number;
+  readonly own: number;
+}
+
+/**
+ * La losa que hay en (x, y) de un tile de 4 × 4: dos grandes que cruzan a los
+ * vecinos, cuatro chicas en las puntas y las del medio, cortadas según la variante.
+ */
+function flagstoneAt(x: number, y: number, seed: number): Slab {
+  const col = Math.min(3, Math.floor(x));
+  const row = Math.min(3, Math.floor(y));
+  const sideX = col === 0 || col === 3;
+  const sideY = row === 0 || row === 3;
+  const slab = (left: number, top: number, width: number, height: number): Slab => ({
+    left,
+    top,
+    width,
+    height,
+    tone: hash(left + 1, top + 1, seed),
+    own: seed,
+  });
+  if (sideX && sideY) return slab(col, row, 1, 1);
+  if (sideX) return { left: col ? 3 : -1, top: 1, width: 2, height: 2, tone: 0.62, own: 5 };
+  if (sideY) return { left: 1, top: row ? 3 : -1, width: 2, height: 2, tone: 0.38, own: 6 };
+  const cut = hash(3, 9, seed);
+  if (cut < 0.34) return slab(1, 1, 2, 2);
+  return cut < 0.67 ? slab(col, 1, 1, 2) : slab(1, row, 2, 1);
+}
 
 /**
  * Losas cuadradas (`count` × `count` por tile) con junta y un leve bisel;

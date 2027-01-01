@@ -614,7 +614,7 @@ export class Housing {
   private inside(house: House, at: Position, door: Position): boolean {
     // En una casa a medida las puertas van en cualquier pared: adentro es donde hay piso.
     if (house.design) return house.contains(at) && indoorsAt(house.site(), at);
-    return house.contains(at) && at.y < door.y;
+    return house.contains(at) && indoorsAt(house.site(), at) && at.y < door.y;
   }
 
   private near(player: Player, house: House): boolean {

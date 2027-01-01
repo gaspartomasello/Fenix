@@ -1,3 +1,4 @@
+import { hasLineOfSight } from '@fenix/shared/rules/line-of-sight';
 import { VENDOR_RANGE } from '@fenix/shared/economy/vendors';
 import { tileDistance } from '@fenix/shared/geometry/position';
 import {
@@ -77,6 +78,8 @@ export class MountActions {
     if (player.form) return this.say(playerId, 'Transformado no podés montar.');
     if (tileDistance(pet.position, player.position) > MOUNT_RANGE)
       return this.say(playerId, 'Acercate a tu montura para subirte.');
+    if (!hasLineOfSight(this.world.map, player.position, pet.position))
+      return this.say(playerId, 'Hay una pared entre tu montura y vos.');
     if (!isMountKind(pet.body)) return;
     this.mobiles.disappear(pet);
     pet.gone = true;

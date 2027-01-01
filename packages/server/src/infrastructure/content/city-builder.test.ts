@@ -36,7 +36,7 @@ function reachable(map: TileMap, from: Position): Set<string> {
     ] as const) {
       const next = { x: p.x + dx, y: p.y + dy };
       const key = `${next.x},${next.y}`;
-      if (seen.has(key) || !map.isWalkable(next)) continue;
+      if (seen.has(key) || !map.isWalkable(next) || map.wallBetween(p, next)) continue;
       seen.add(key);
       queue.push(next);
     }
@@ -269,10 +269,14 @@ describe('buildCity: nada tapa el paso', () => {
           for (const p of across)
             expect(map.isWalkable(p), `${door.kind} en ${door.x},${door.y}`).toBe(true);
         }
+        // El rincón de una pared puede quedar tapado por un mueble; el resto del piso, no.
         const stuck: string[] = [];
         for (let y = 0; y < map.height; y++)
-          for (let x = 0; x < map.width; x++)
-            if (map.isWalkable({ x, y }) && !seen.has(`${x},${y}`)) stuck.push(`${x},${y}`);
+          for (let x = 0; x < map.width; x++) {
+            const p = { x, y };
+            if (map.isWalkable(p) && !map.hasBlockingStatic(p) && !seen.has(`${x},${y}`))
+              stuck.push(`${x},${y}`);
+          }
         expect(stuck).toEqual([]);
       });
     }

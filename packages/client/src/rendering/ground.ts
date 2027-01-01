@@ -64,14 +64,15 @@ export class Ground {
     const me = this.display(position);
     for (const region of this.map.anchoredFloors()) {
       if (!region.anchor || (region.floor ?? 0) <= me.level) continue;
-      // El edificio, con sus paredes (la fila y la columna de cada lado).
+      // El edificio por dentro: las paredes del este y del sur están en el borde del
+      // tile de afuera, y parado ahí uno está en la calle.
       const x0 = region.x + region.anchor.x;
       const y0 = region.y + region.anchor.y;
       if (
         me.x >= x0 + 0.5 &&
         me.y >= y0 + 0.5 &&
-        me.x <= x0 + region.width - 1.5 &&
-        me.y <= y0 + region.height - 1.5
+        me.x <= x0 + region.width - 2.5 &&
+        me.y <= y0 + region.height - 2.5
       )
         hidden.add(region);
     }

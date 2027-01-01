@@ -1,3 +1,4 @@
+import { hasLineOfSight } from '@fenix/shared/rules/line-of-sight';
 import { isAppearance, type Appearance } from '@fenix/shared/character/appearance';
 import { PLAYER_ATTRIBUTES, type Attributes } from '@fenix/shared/combat/vitals';
 import { isCreatureKind } from '@fenix/shared/creatures/creature-catalog';
@@ -584,7 +585,7 @@ export function restoreCharacter(
   return player;
 }
 
-/** Un tile libre al lado (para que aparezca la montura); si no hay, el mismo. */
+/** Un tile libre al lado, sin una pared en el medio (para que aparezca la montura); si no hay, el mismo. */
 export function freeSpotNear(world: World, at: Position): Position {
   for (const [dx, dy] of [
     [1, 0],
@@ -597,7 +598,12 @@ export function freeSpotNear(world: World, at: Position): Position {
     [-1, -1],
   ] as const) {
     const spot = { x: at.x + dx, y: at.y + dy };
-    if (world.map.isWalkable(spot) && !world.isOccupied(spot)) return spot;
+    if (
+      world.map.isWalkable(spot) &&
+      !world.isOccupied(spot) &&
+      hasLineOfSight(world.map, at, spot)
+    )
+      return spot;
   }
   return at;
 }

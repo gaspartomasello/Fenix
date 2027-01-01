@@ -101,7 +101,8 @@ function reach(map: TileMap, from: Position): Set<string> {
     if (jump) next.push(jump);
     for (const p of next) {
       const key = `${p.x},${p.y}`;
-      if (seen.has(key) || (!map.isWalkable(p) && !map.doorAt(p))) continue;
+      if (seen.has(key) || !map.isWalkable(p)) continue;
+      if (p !== jump && map.wallBetween(at, p) && !map.doorAt(p) && !map.doorAt(at)) continue;
       seen.add(key);
       queue.push(p);
     }

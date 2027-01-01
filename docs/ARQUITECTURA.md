@@ -1751,3 +1751,15 @@ Los techos de piedra (ciudades y casas de jugadores) usan `Terrain.RoofCobble`: 
 calles, en hileras trabadas. Las juntas son siempre las mismas y el tono de cada piedra cambia con la
 variante del tile (`varies: 'whole'` en `terrain-art.ts`), así no se ve un dibujo repetido. La piedra
 que cruza al tile vecino es igual en todas las variantes: por eso empalman.
+
+## Paredes finas (etapa 156)
+
+- **La pared cierra un borde, no el tile**: las paredes, ventanas, puertas, murallas, empalizadas, cercas y
+  rejas (`-x`, `-y`, `-corner`, `-post`) se dibujan en el borde de atrás de su tile y bloquean solo ese borde
+  (`wallEdges` en `statics.ts`). El tile se pisa: uno puede pararse pegado a la pared de los dos lados.
+- **Quién pregunta qué**: `TileMap.isWalkable` dice si se puede estar en un tile; para pasar de uno a otro
+  va siempre `canStep` (o `wallBetween` entre dos tiles vecinos), y para ver o pegar, `hasLineOfSight`.
+  Mirar solo `isWalkable` al mover a alguien lo haría atravesar paredes.
+- Los árboles, las torres, los muebles y las paredes de cuevas y criptas siguen ocupando su tile entero.
+- En una casa, la última fila y la última columna quedan del lado de la calle (`indoorsAt`).
+- **Laja** (`Terrain.Flagstone`): losas grandes y chicas que cambian de corte y de tono por variante.
