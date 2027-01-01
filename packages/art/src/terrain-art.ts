@@ -106,9 +106,10 @@ interface TerrainStyle {
   /**
    * Las variantes cambian el centro del tile (manchones, piedritas) pero
    * comparten los bordes, así los tiles vecinos empalman sin costura. Los
-   * dibujos regulares (adoquines, tablones) son iguales en todas.
+   * dibujos regulares (adoquines, tablones) son iguales en todas. Con 'whole'
+   * cambia el tile entero: el propio dibujo cuida que los bordes empalmen.
    */
-  readonly varies: boolean;
+  readonly varies: boolean | 'whole';
 }
 
 const STYLES: Readonly<Record<Terrain, TerrainStyle>> = {
@@ -723,6 +724,31 @@ const STYLES: Readonly<Record<Terrain, TerrainStyle>> = {
       return mix(shade(base, light), [120, 108, 90], fbm(u, v, seed, 8, 1) * 0.25);
     },
   },
+  [Terrain.RoofCobble]: {
+    varies: 'whole',
+    base: [130, 126, 118],
+    paint(u, v, seed) {
+      // Los adoquines de las calles, en hileras trabadas. Las juntas son siempre las mismas y
+      // el tono de cada piedra cambia con la variante, para que no se note la repetición.
+      const rows = 4;
+      const cols = 3;
+      const row = Math.floor(u * rows);
+      const along = v * cols + (row % 2) * 0.5;
+      const col = Math.floor(along) % cols;
+      const fu = u * rows - row;
+      const fv = along - Math.floor(along);
+      // La piedra que cruza al tile vecino es igual en todas las variantes: así empalma.
+      const own = row % 2 === 1 && col === 0 ? 7 : seed;
+      const edgeU = Math.min(fu, 1 - fu) / rows;
+      const edgeV = Math.min(fv, 1 - fv) / cols;
+      const edge = Math.min(edgeU, edgeV);
+      // Junta oscura, con las puntas de cada piedra redondeadas.
+      if (edge < 0.022 || edgeU + edgeV < 0.075) return [72, 68, 64];
+      const base = mix([108, 104, 98], [156, 150, 140], hash(row, col, own));
+      const bevel = edge < 0.055 ? (Math.min(fu, fv) < 0.25 ? 1.13 : 0.83) : 1;
+      return shade(mix(base, shade(base, 1.1), fbm(u, v, own, 6, 2)), bevel);
+    },
+  },
   [Terrain.SewerWater]: {
     varies: true,
     base: [40, 92, 66],
@@ -776,6 +802,7 @@ function seedFor(terrain: Terrain, variant: number): number {
 /** Color de un terreno en (u, v): la variante en el centro, lo compartido en los bordes. */
 function terrainColor(terrain: Terrain, variant: number, u: number, v: number): Rgb {
   const style = STYLES[terrain];
+  if (style.varies === 'whole') return style.paint(u, v, seedFor(terrain, variant));
   const shared = style.paint(u, v, seedFor(terrain, 0));
   if (!style.varies || variant % TERRAIN_VARIANTS === 0) return shared;
   const edge = Math.min(u, 1 - u, v, 1 - v);

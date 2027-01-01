@@ -3,10 +3,10 @@
   "name": "terreno",
   "tilewidth": 44,
   "tileheight": 44,
-  "tilecount": 40,
-  "columns": 40,
+  "tilecount": 41,
+  "columns": 41,
   "image": "terreno.png",
-  "imagewidth": 1760,
+  "imagewidth": 1804,
   "imageheight": 44,
   "tiles": [
     {
@@ -406,6 +406,16 @@
           "name": "terrain",
           "type": "string",
           "value": "path"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "properties": [
+        {
+          "name": "terrain",
+          "type": "string",
+          "value": "roof-cobble"
         }
       ]
     }

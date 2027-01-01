@@ -1744,3 +1744,10 @@ categoría (las encrucijadas, ocultas de entrada: son muchas).
   Un cerco va con `Plan.enclose` o `railing` (lugares), nunca a mano: así no falta ni sobra un tramo.
 - **Mapa por la red**: cada objeto fijo viaja con el tipo en dos bytes (`map-codec.ts`). Con uno solo, los
   tipos después del 256 (varios carteles de comercio) se dibujaban como otra cosa.
+
+## Azoteas de adoquín (etapa 155)
+
+Los techos de piedra (ciudades y casas de jugadores) usan `Terrain.RoofCobble`: los adoquines de las
+calles, en hileras trabadas. Las juntas son siempre las mismas y el tono de cada piedra cambia con la
+variante del tile (`varies: 'whole'` en `terrain-art.ts`), así no se ve un dibujo repetido. La piedra
+que cruza al tile vecino es igual en todas las variantes: por eso empalman.

@@ -192,7 +192,7 @@ export const HOUSE_ROOFS: Readonly<Record<RoofKind, Priced & { readonly terrain:
   stone: {
     name: 'azotea de piedra',
     code: 's',
-    terrain: Terrain.Flagstone,
+    terrain: Terrain.RoofCobble,
     gold: 12,
     materials: { 'stone-block': 1 },
   },

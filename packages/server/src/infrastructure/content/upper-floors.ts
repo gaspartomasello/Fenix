@@ -176,7 +176,7 @@ function buildRoof(ascent: Ascent, level: number, hatchAt: Position | null): Upp
   const width = w + MARGIN * 2;
   const height = h + MARGIN * 2;
   const terrain = new Array<Terrain>(width * height).fill(Terrain.Rock);
-  const deck = ascent.roof === 'stone' ? Terrain.Flagstone : Terrain.Wood;
+  const deck = ascent.roof === 'stone' ? Terrain.RoofCobble : Terrain.Wood;
   // El techo llega hasta las paredes de abajo: incluye la fila y la columna de las
   // paredes del oeste y el norte; las del este y el sur son el borde de adelante.
   for (let y = MARGIN - 1; y < MARGIN + h; y++)
