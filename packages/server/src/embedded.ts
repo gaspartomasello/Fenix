@@ -18,6 +18,7 @@ import {
   type KeyValueStorage,
 } from './infrastructure/persistence/key-value-character-store';
 import { KeyValueAccountStore } from './infrastructure/persistence/account-stores';
+import { KeyValueBountyStore } from './infrastructure/persistence/key-value-bounty-store';
 import { KeyValueHouseStore } from './infrastructure/persistence/key-value-house-store';
 import { ClientSession } from './infrastructure/network/client-session';
 import { SessionRegistry } from './infrastructure/network/session-registry';
@@ -95,6 +96,7 @@ export function createEmbeddedServer(options: EmbeddedServerOptions = {}): Embed
           characters: new KeyValueCharacterStore(options.storage),
           accounts: new KeyValueAccountStore(options.storage),
           houses: new KeyValueHouseStore(options.storage),
+          bounties: new KeyValueBountyStore(options.storage),
         }
       : {}),
     ...(options.testCharacters ? { testCharacters: options.testCharacters } : {}),

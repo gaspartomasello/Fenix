@@ -66,6 +66,8 @@ const TRADE: Readonly<Record<NpcRole, string>> = {
   guard: 'Cuido la paz de la ciudad. Los criminales no pasan.',
   beggar: 'Pido. Y escucho. Nadie le presta atención a un mendigo.',
   wanderer: 'Ando. Los caminos son mi casa, y en los caminos se aprende de todo.',
+  captain:
+    'Mando la guardia de este pueblo. Por la cabeza de un buscado, pago lo que dice el tablón.',
   mercenary:
     'Alquilo espadas. Mi gente pelea por vos mientras le pagues. Decime «mercenarios» y te los presento.',
 };

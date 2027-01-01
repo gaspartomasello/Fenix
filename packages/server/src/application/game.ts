@@ -17,6 +17,7 @@ import { wanderersModule } from './features/wanderers/wanderers.module';
 import { talesModule } from './features/tales/tales.module';
 import { encountersModule } from './features/encounters/encounters.module';
 import { washingModule } from './features/washing/washing.module';
+import { bountiesModule } from './features/bounties/bounties.module';
 import { furnitureModule } from './features/furniture/furniture.module';
 import { moongatesModule } from './features/moongates/moongates.module';
 import { mountsModule } from './features/mounts/mounts.module';
@@ -70,6 +71,7 @@ export const ALL_MODULES: readonly ModuleFactory[] = [
   encountersModule,
   washingModule,
   furnitureModule,
+  bountiesModule,
   trackingModule,
   thieveryModule,
   portalsModule,

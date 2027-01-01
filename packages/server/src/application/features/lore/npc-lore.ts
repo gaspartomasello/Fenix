@@ -104,6 +104,10 @@ export const STORIES: Readonly<Partial<Record<NpcRole, readonly string[]>>> = {
     'Perdí a mi capitán en una emboscada de orcos. Desde entonces no le doy la espalda al bosque.',
     'Me ofrecieron oro por mirar para otro lado. Dije que no. Todavía me lo reprocho cuando no llego a fin de mes.',
   ],
+  captain: [
+    'Treinta años de servicio y una sola orden que no cumplí. Esa no te la cuento.',
+    'Antes los perseguía yo. Ahora me duelen las rodillas, así que pago.',
+  ],
   mercenary: [
     'Peleé en tres guerras, para tres reyes distintos. Ninguno me pagó a tiempo; por eso ahora cobro por adelantado.',
     'Tengo gente leal y gente codiciosa. Aprendé a distinguirlas antes de que lo aprendas por las malas.',
@@ -434,5 +438,6 @@ export const OPINIONS: Readonly<Partial<Record<NpcRole, readonly string[]>>> = {
     'Cuenta historias del mar que no sé si creerle.',
   ],
   townsfolk: ['Es buena gente. Un poco chismosa, nomás.', 'La conozco de toda la vida.'],
+  captain: ['Es duro, pero cumple. Lo que promete, lo paga.', 'Con él el pueblo duerme mejor.'],
   mercenary: ['No me gusta: vende espadas como quien vende pan.', 'Mejor tenerlo de amigo.'],
 };

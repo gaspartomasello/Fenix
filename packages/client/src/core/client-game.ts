@@ -21,6 +21,7 @@ import type { HouseLevel, HouseSecurity } from '@fenix/shared/housing/houses';
 import type { HouseDesign } from '@fenix/shared/housing/design';
 import { houseSign, houseStructure, insideHouse } from '@fenix/shared/housing/structure';
 import type {
+  BountyBoardMessage,
   BackpackItemSnapshot,
   BookMessage,
   HouseAction,
@@ -117,6 +118,10 @@ export interface ClientGameEvents extends Record<string, unknown> {
    * `opened` es true cuando llega la respuesta al doble clic propio.
    */
   corpseChanged: { corpse: CorpseContents | null; opened: boolean };
+  /** El tablón de los buscados, o el capitán de la guardia. */
+  bountyBoard: BountyBoardMessage;
+  /** Lo asesinaron: puede ofrecer oro de su banco por el asesino. */
+  bountyOffer: { readonly killer: string; readonly max: number };
   /** Cambió un recipiente abierto (`container` null: se cerró). */
   containerChanged: {
     containerId: string;
@@ -193,6 +198,8 @@ export interface CorpseContents {
   readonly items: readonly BackpackItemSnapshot[];
   /** El cuerpo de un jugador: sin "Tomar todo". */
   readonly noTakeAll?: true;
+  /** Se le puede sacar la cabeza (`crime`: era inocente). */
+  readonly head?: 'wanted' | 'crime';
 }
 
 /** Efectos activos propios; `receivedAt` sirve para descontar el tiempo que pasa. */
@@ -937,6 +944,25 @@ export class ClientGame extends EventEmitter<ClientGameEvents> {
     return entity !== undefined && entity.ownerId === this.selfIdValue && isMountKind(entity.body);
   }
 
+  /** Sacarle la cabeza al cuerpo que está abierto. */
+  takeHead(corpseId: EntityId): void {
+    if (this.self) this.gateway.send({ type: 'takeHead', corpseId });
+  }
+
+  /** Hablar con un capitán de la guardia: los buscados y las cabezas que uno lleva. */
+  openBounties(npcId: EntityId): void {
+    if (this.self) this.gateway.send({ type: 'openBounties', npcId });
+  }
+
+  deliverHeads(npcId: EntityId): void {
+    if (this.self) this.gateway.send({ type: 'deliverHeads', npcId });
+  }
+
+  /** Ofrecer oro del banco por quien lo asesinó. */
+  pledgeBounty(amount: number): void {
+    if (this.self) this.gateway.send({ type: 'pledgeBounty', amount });
+  }
+
   lootAll(corpseId: EntityId): void {
     if (this.self) this.gateway.send({ type: 'lootAll', corpseId });
   }
@@ -1102,12 +1128,14 @@ export class ClientGame extends EventEmitter<ClientGameEvents> {
         break;
       case 'corpse': {
         const opened = this.corpseRequested === message.corpseId;
+        const head = this._corpse?.corpseId === message.corpseId ? this._corpse.head : undefined;
         this.corpseRequested = null;
         this._corpse = {
           corpseId: message.corpseId,
           name: message.name,
           items: message.items,
           ...(message.noTakeAll ? { noTakeAll: true as const } : {}),
+          ...(head ? { head } : {}),
         };
         this.emit('corpseChanged', { corpse: this._corpse, opened });
         break;
@@ -1224,6 +1252,25 @@ export class ClientGame extends EventEmitter<ClientGameEvents> {
           container: null,
           opened: false,
         });
+        break;
+      case 'corpseHead': {
+        if (this._corpse?.corpseId !== message.corpseId) break;
+        const { corpseId, name, items, noTakeAll } = this._corpse;
+        this._corpse = {
+          corpseId,
+          name,
+          items,
+          ...(noTakeAll ? { noTakeAll } : {}),
+          ...(message.head ? { head: message.head } : {}),
+        };
+        this.emit('corpseChanged', { corpse: this._corpse, opened: false });
+        break;
+      }
+      case 'bountyBoard':
+        this.emit('bountyBoard', message);
+        break;
+      case 'bountyOffer':
+        this.emit('bountyOffer', { killer: message.killer, max: message.max });
         break;
       case 'corpseClosed':
         if (this._corpse?.corpseId !== message.corpseId) break;

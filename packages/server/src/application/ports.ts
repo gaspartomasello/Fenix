@@ -1,3 +1,4 @@
+import type { BountyRecord } from '../domain/social/bounty-record';
 import type { EntityId, ServerMessage } from '@fenix/shared/protocol/messages';
 import type { SavedCharacter } from '../domain/persistence/saved-character';
 import type { SavedHouse } from '../domain/persistence/saved-house';
@@ -42,6 +43,12 @@ export interface CharacterStore {
 export interface HouseStore {
   load(): SavedHouse[];
   save(houses: readonly SavedHouse[]): void;
+}
+
+/** Dónde se guardan las recompensas por los jugadores buscados. */
+export interface BountyStore {
+  load(): BountyRecord[];
+  save(records: readonly BountyRecord[]): void;
 }
 
 /** Una cuenta: su contraseña y los nombres de sus personajes. */

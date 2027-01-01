@@ -27,6 +27,8 @@ export class CorpseWindow {
   private readonly area: HTMLElement;
   private readonly empty: HTMLElement;
   private readonly takeAll: HTMLElement;
+  private readonly head: HTMLElement;
+  private corpse: CorpseContents | null = null;
   private corpseId: string | null = null;
   /** De quién es el cuerpo: una plaquita sobre el pie del ataúd. */
   private readonly nameplate: HTMLElement;
@@ -35,6 +37,7 @@ export class CorpseWindow {
     private readonly drag: DragController,
     private readonly actions: ItemActions,
     lootAll: (corpseId: string) => void,
+    takeHead: (corpse: CorpseContents) => void,
   ) {
     this.window = new GameWindow('cuerpo', 'Cuerpo', { x: 780, y: 120 });
     this.window.element.classList.add('coffin-window');
@@ -57,14 +60,32 @@ export class CorpseWindow {
     takeAll.addEventListener('click', () => {
       if (this.corpseId) lootAll(this.corpseId);
     });
+    this.head = el(
+      'button',
+      {
+        className: 'coffin-head',
+        attrs: { type: 'button', title: 'Cortar la cabeza', 'aria-label': 'Cortar la cabeza' },
+      },
+      [el('img', { attrs: { src: itemIconUrl('severed-head'), alt: '', draggable: 'false' } })],
+    );
+    this.head.addEventListener('click', () => {
+      if (this.corpse) takeHead(this.corpse);
+    });
     this.nameplate = el('span', { className: 'coffin-name' });
     // La plaquita y "Tomar todo" van abajo, sobre el pie del ataúd.
-    coffin.append(el('div', { className: 'coffin-foot' }, [this.nameplate, takeAll]));
+    coffin.append(
+      el('div', { className: 'coffin-foot' }, [
+        this.nameplate,
+        el('div', { className: 'coffin-actions' }, [takeAll, this.head]),
+      ]),
+    );
     this.window.body.append(coffin);
   }
 
   render(corpse: CorpseContents): void {
+    this.corpse = corpse;
     this.corpseId = corpse.corpseId;
+    this.head.hidden = !corpse.head;
     this.window.setTitle(`Cuerpo: ${corpse.name}`);
     this.nameplate.textContent = corpse.name;
     // El cuerpo de un jugador se saquea de a un objeto.

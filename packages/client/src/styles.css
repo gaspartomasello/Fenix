@@ -5808,3 +5808,226 @@ html:not(.touch-ui) .info-strip .info-chip-icon {
   opacity: 0.45;
   cursor: default;
 }
+
+/* ── Etapa 152: recompensas ───────────────────────────────────────────
+ * Carteles de pergamino clavados en el tablón; abajo, lo que se sabe del elegido.
+ */
+.bounty-window {
+  width: min(560px, calc(100vw - 16px));
+}
+.bounty-window .window-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100dvh - 76px);
+}
+.bounty-heads {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+  background: linear-gradient(180deg, #2a1c11, #1a110a);
+  border: 1px solid var(--bronze-dark);
+  border-radius: 3px;
+}
+.bounty-heads[hidden] {
+  display: none;
+}
+.bounty-heads p {
+  margin: 0;
+}
+.bounty-heads .button {
+  margin-left: auto;
+}
+.bounty-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.bounty-head img {
+  width: 30px;
+  height: 30px;
+}
+.bounty-head strong {
+  color: #f3d58a;
+}
+.bounty-posters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  background: repeating-linear-gradient(180deg, #4a311d 0 26px, #2a1a0e 26px 28px);
+  border: 2px solid var(--bronze-dark);
+  border-radius: 3px;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+}
+.bounty-poster {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 9px 6px 6px;
+  font: inherit;
+  color: #3a2413;
+  background: radial-gradient(ellipse at 50% 40%, #ecd9ab, #cdb079 85%);
+  border: 1px solid #8d6d3e;
+  border-radius: 1px;
+  box-shadow: 1px 3px 6px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+}
+/* El clavo. */
+.bounty-poster::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: radial-gradient(circle at 35% 30%, #d9d2c4, #4b443b 70%);
+  border-radius: 50%;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+.bounty-poster:hover,
+.bounty-poster:focus-visible,
+.bounty-poster[aria-pressed='true'] {
+  outline: 2px solid var(--bronze-light);
+  box-shadow: 0 0 10px var(--ember);
+}
+.bounty-wanted {
+  margin-top: 2px;
+  font-family: var(--font-title, inherit);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7a1f14;
+}
+.bounty-face {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 62px;
+  overflow: hidden;
+  background: #b99a64;
+  border: 1px solid #7d5d33;
+}
+.bounty-face img {
+  width: 62px;
+  height: 62px;
+  image-rendering: pixelated;
+  filter: sepia(0.35);
+}
+.bounty-face--unknown img {
+  width: 50px;
+  height: 50px;
+  image-rendering: auto;
+}
+.bounty-name {
+  display: grid;
+  align-items: center;
+  min-height: 2.2em;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+.bounty-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.95rem;
+  color: #5c2c0c;
+}
+.bounty-price img {
+  width: 24px;
+  height: 24px;
+}
+.bounty-about {
+  flex: none;
+  padding: 6px 8px;
+  font-size: 0.84rem;
+  background: linear-gradient(180deg, #2a1c11, #1a110a);
+  border: 1px solid var(--bronze-dark);
+  border-radius: 3px;
+}
+.bounty-about[hidden] {
+  display: none;
+}
+.bounty-about p {
+  margin: 0;
+}
+.bounty-where {
+  color: var(--color-text-muted);
+}
+.bounty-none {
+  grid-column: 1 / -1;
+  margin: 18px 0;
+  text-align: center;
+}
+.coffin-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Medallón de bronce con la cabeza: entra al lado de «Tomar todo». */
+.coffin-head {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -5px 0;
+  padding: 0;
+  background: radial-gradient(circle at 50% 30%, #6b3a22, #2a140b 75%);
+  border: 2px solid var(--bronze);
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+}
+.coffin-head[hidden] {
+  display: none;
+}
+.coffin-head img {
+  width: 28px;
+  height: 28px;
+}
+.coffin-head:hover,
+.coffin-head:focus-visible {
+  border-color: var(--bronze-light);
+  outline: none;
+  box-shadow: 0 0 8px var(--ember);
+}
+
+/* Celular acostado: los carteles más bajos, para que entre una fila entera. */
+@media (max-height: 430px) {
+  .bounty-posters {
+    gap: 6px;
+    padding: 6px;
+  }
+  .bounty-poster {
+    padding-bottom: 3px;
+  }
+  .bounty-face {
+    width: 56px;
+    height: 46px;
+  }
+  .bounty-face img {
+    width: 46px;
+    height: 46px;
+  }
+  .bounty-head img {
+    width: 24px;
+    height: 24px;
+  }
+  .bounty-heads,
+  .bounty-about {
+    padding: 3px 8px;
+  }
+}

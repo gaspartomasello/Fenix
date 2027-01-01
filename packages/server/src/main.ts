@@ -9,6 +9,7 @@ import { GameSocketServer } from './infrastructure/network/game-socket-server';
 import { SessionRegistry } from './infrastructure/network/session-registry';
 import { JsonFileAccountStore } from './infrastructure/persistence/account-stores';
 import { JsonFileCharacterStore } from './infrastructure/persistence/json-file-character-store';
+import { JsonFileBountyStore } from './infrastructure/persistence/bounty-stores';
 import { JsonFileHouseStore } from './infrastructure/persistence/house-stores';
 import { ScryptPasswordHasher } from './infrastructure/system/scrypt-password-hasher';
 import { SeededRandom } from './infrastructure/system/seeded-random';
@@ -30,6 +31,7 @@ function main(): void {
   const characters = new JsonFileCharacterStore(join(config.dataDir, 'personajes.json'));
   const accounts = new JsonFileAccountStore(join(config.dataDir, 'cuentas.json'));
   const houses = new JsonFileHouseStore(join(config.dataDir, 'casas.json'));
+  const bounties = new JsonFileBountyStore(join(config.dataDir, 'recompensas.json'));
   const app = createGame({
     world,
     worldClock: new WorldClock(clock.now(), config.startHour),
@@ -40,6 +42,7 @@ function main(): void {
     characters,
     accounts,
     houses,
+    bounties,
     passwords: new ScryptPasswordHasher(),
     testCharacters: config.testCharacters,
     admins: config.admins,
@@ -63,6 +66,7 @@ function main(): void {
     characters.flush();
     accounts.flush();
     houses.flush();
+    bounties.flush();
     void sockets.close().then(() => httpServer.close(() => process.exit(0)));
   };
   process.on('SIGINT', shutdown);

@@ -38,7 +38,7 @@ import { STAT_CAP, STAT_KEYS, type StatDirections } from '@fenix/shared/skills/s
 import { isTreasureLevel, type TreasureMark } from '@fenix/shared/treasure/treasure';
 import { Creature } from '../creatures/creature';
 import type { ShipRecord } from '../ships/ship';
-import type { Item, ItemLocation } from '../items/item';
+import type { HeadMark, Item, ItemLocation } from '../items/item';
 import type { Player } from '../player';
 import type { World } from '../world';
 
@@ -63,6 +63,8 @@ export interface SavedItem {
   readonly treasure?: TreasureMark;
   /** Maqueta de barco: el barco que guarda. */
   readonly ship?: ShipRecord;
+  /** Cabeza o calavera: de quién era. */
+  readonly head?: HeadMark;
   /** Equipo inicial: no se pierde al morir ni se puede dar. */
   readonly newbie?: true;
   /** Bolsa o caja: lo que lleva adentro (con su lugar en la ventana). */
@@ -152,6 +154,7 @@ export function captureCharacter(
           ...(item.hue !== null ? { hue: item.hue } : {}),
           ...(item.treasure ? { treasure: item.treasure } : {}),
           ...(item.ship ? { ship: item.ship } : {}),
+          ...(item.head ? { head: item.head } : {}),
           ...(item.newbie ? { newbie: true as const } : {}),
           ...(ITEMS[item.kind].capacity ? { contents: savedContents(world, item.id) } : {}),
         };
@@ -275,6 +278,7 @@ function savedContents(world: World, containerId: string, depth = 0): SavedItem[
         ...(inner.newbie ? { newbie: true as const } : {}),
         ...(inner.treasure ? { treasure: inner.treasure } : {}),
         ...(inner.ship ? { ship: inner.ship } : {}),
+        ...(inner.head ? { head: inner.head } : {}),
         ...(ITEMS[inner.kind].capacity
           ? { contents: savedContents(world, inner.id, depth + 1) }
           : {}),
@@ -312,6 +316,17 @@ function parseTreasure(value: unknown): TreasureMark | undefined {
   return { x: Math.round(value.x), y: Math.round(value.y), level: value.level };
 }
 
+function parseHead(value: unknown): HeadMark | undefined {
+  if (!isObject(value) || typeof value.name !== 'string' || !isNumber(value.rotLeft))
+    return undefined;
+  return {
+    name: value.name.slice(0, 60),
+    rotLeft: value.rotLeft,
+    ...(isNumber(value.price) ? { price: value.price } : {}),
+    ...(isNumber(value.round) ? { round: value.round } : {}),
+  };
+}
+
 function parseItem(value: unknown, depth = 0): SavedItem | null {
   if (!isObject(value) || !isItemKind(value.kind) || !isNumber(value.amount)) return null;
   const amount = Math.min(MAX_STACK, Math.max(1, Math.round(value.amount)));
@@ -326,12 +341,14 @@ function parseItem(value: unknown, depth = 0): SavedItem | null {
   const hue = isNumber(value.hue) && isDyeHue(value.hue) ? value.hue : undefined;
   const treasure = parseTreasure(value.treasure);
   const ship = parseShipRecord(value.ship);
+  const head = parseHead(value.head);
   const extra = {
     ...(mark ? { mark } : {}),
     ...(book ? { book } : {}),
     ...(hue !== undefined ? { hue } : {}),
     ...(treasure ? { treasure } : {}),
     ...(ship ? { ship } : {}),
+    ...(head ? { head } : {}),
     ...(value.newbie === true ? { newbie: true as const } : {}),
     ...(contents.length > 0 ? { contents } : {}),
   };
@@ -529,6 +546,7 @@ export function restoreCharacter(
       restored.hue = item.hue ?? null;
       restored.treasure = item.treasure ?? null;
       restored.ship = item.ship ?? null;
+      restored.head = item.head ?? null;
       restored.newbie = item.newbie === true;
     } else {
       const restored = world.items.add(nextId(), item.kind, item.amount, {
@@ -541,6 +559,7 @@ export function restoreCharacter(
       restored.hue = item.hue ?? null;
       restored.treasure = item.treasure ?? null;
       restored.ship = item.ship ?? null;
+      restored.head = item.head ?? null;
       restored.newbie = item.newbie === true;
       restoreContents(world, restored.id, item.contents ?? [], nextId);
     }
@@ -597,6 +616,7 @@ export function captureItem(world: World, item: Item, position: Position): Saved
     ...(item.hue !== null ? { hue: item.hue } : {}),
     ...(item.treasure ? { treasure: item.treasure } : {}),
     ...(item.ship ? { ship: item.ship } : {}),
+    ...(item.head ? { head: item.head } : {}),
     ...(item.newbie ? { newbie: true as const } : {}),
     ...(ITEMS[item.kind].capacity ? { contents: savedContents(world, item.id) } : {}),
   };
@@ -615,6 +635,7 @@ export function restoreItem(
   restored.hue = saved.hue ?? null;
   restored.treasure = saved.treasure ?? null;
   restored.ship = saved.ship ?? null;
+  restored.head = saved.head ?? null;
   restored.newbie = saved.newbie === true;
   restoreContents(world, restored.id, saved.contents ?? [], nextId);
   return restored;
@@ -643,6 +664,7 @@ function restoreContents(
     restored.hue = inner.hue ?? null;
     restored.treasure = inner.treasure ?? null;
     restored.ship = inner.ship ?? null;
+    restored.head = inner.head ?? null;
     restored.newbie = inner.newbie === true;
     restoreContents(world, restored.id, inner.contents ?? [], nextId);
   }

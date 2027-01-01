@@ -309,6 +309,18 @@ export function decodeClientMessage(raw: string): DecodeResult<ClientMessage> {
         return { ok: true, message: { type: 'placeHouse', deedId: data.deedId, position } };
       break;
     }
+    case 'openBounties':
+    case 'deliverHeads':
+      if (isId(data.npcId)) return { ok: true, message: { type: data.type, npcId: data.npcId } };
+      break;
+    case 'takeHead':
+      if (isId(data.corpseId))
+        return { ok: true, message: { type: 'takeHead', corpseId: data.corpseId } };
+      break;
+    case 'pledgeBounty':
+      if (Number.isSafeInteger(data.amount) && (data.amount as number) > 0)
+        return { ok: true, message: { type: 'pledgeBounty', amount: data.amount as number } };
+      break;
     case 'placeFurniture': {
       const position = asPosition(data.position);
       if (isId(data.itemId) && position)
@@ -528,6 +540,9 @@ const SERVER_TYPE_FLAGS: Readonly<Record<ServerMessageType, true>> = {
   shipMoved: true,
   shipPanel: true,
   houses: true,
+  bountyBoard: true,
+  corpseHead: true,
+  bountyOffer: true,
   houseChanged: true,
   houseRemoved: true,
   housePanel: true,

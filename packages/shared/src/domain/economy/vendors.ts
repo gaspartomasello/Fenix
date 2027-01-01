@@ -30,6 +30,8 @@ export const NPC_ROLES = [
   'beggar',
   // Capitán de mercenarios: los contrata y los cobra (no vende nada).
   'mercenary',
+  // Capitán de la guardia: paga las recompensas por los buscados.
+  'captain',
   // Caminante: gente con nombre propio que anda por los caminos, lejos de los pueblos (nombre azul).
   'wanderer',
 ] as const;
@@ -726,6 +728,13 @@ export const VENDORS: Readonly<Record<NpcRole, VendorDefinition>> = {
     role: 'wanderer',
     name: 'caminante',
     greeting: 'Buen camino, forastero.',
+    sells: [],
+    buys: [],
+  },
+  captain: {
+    role: 'captain',
+    name: 'capitán de la guardia',
+    greeting: 'Traeme la cabeza de un buscado y te pago lo que dice el tablón.',
     sells: [],
     buys: [],
   },

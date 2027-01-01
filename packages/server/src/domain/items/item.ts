@@ -32,6 +32,17 @@ export type ItemLocation =
   /** Adentro de un recipiente: una bolsa (su id) o un mueble (`static:x:y`). */
   | { readonly type: 'container'; readonly containerId: string; readonly position: Position };
 
+/** De quién era una cabeza, cuánto le falta para pudrirse y qué se puede cobrar por ella. */
+export interface HeadMark {
+  readonly name: string;
+  /** Tiempo de juego (ms) hasta volverse calavera; lo descuenta el módulo de recompensas. */
+  readonly rotLeft: number;
+  /** Bandido buscado: su precio. */
+  readonly price?: number;
+  /** Jugador: la cuenta (`BountyRecord.round`) que estaba abierta al cortarla; saldada, no vale. */
+  readonly round?: number;
+}
+
 export class Item {
   constructor(
     readonly id: EntityId,
@@ -54,6 +65,9 @@ export class Item {
 
   /** Maqueta de un barco ya botado alguna vez: su nombre, casco y permisos. */
   ship: ShipRecord | null = null;
+
+  /** Cabeza o calavera: de quién era y qué vale. */
+  head: HeadMark | null = null;
 
   /**
    * Equipo inicial (como el "newbie" del juego): las armas, el libro y los
@@ -81,10 +95,12 @@ export class Item {
     hue?: number;
     newbie?: true;
     corpseOf?: string;
+    headOf?: string;
     corpseLook?: CorpseLook;
   } {
     return {
       ...(this.corpse ? { corpseOf: this.corpse.name } : {}),
+      ...(this.head ? { headOf: this.head.name } : {}),
       ...(this.corpse?.look ? { corpseLook: this.corpse.look } : {}),
       ...(this.newbie ? { newbie: true as const } : {}),
       ...(this.mark ? { mark: this.mark } : {}),

@@ -247,6 +247,23 @@ const LOOKS: Readonly<Record<NpcRole, { appearance: Appearance; equipment: Equip
       rightHand: 'broadsword',
     },
   },
+  captain: {
+    appearance: {
+      ...DEFAULT_APPEARANCE,
+      hairHue: 0x8a8a8a,
+      facialHair: 'beard',
+      hairStyle: 'short',
+    },
+    equipment: {
+      torso: 'plate-chest',
+      legs: 'plate-legs',
+      arms: 'plate-arms',
+      hands: 'plate-gloves',
+      cloak: 'cloak',
+      rightHand: 'halberd',
+      feet: 'boots',
+    },
+  },
   guard: {
     appearance: { ...DEFAULT_APPEARANCE, facialHair: 'mustache', hairStyle: 'short' },
     equipment: {

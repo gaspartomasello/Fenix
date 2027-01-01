@@ -1,7 +1,9 @@
+import { parseBountyList, type BountyRecord } from '../domain/social/bounty-record';
 import type { EntityId, ServerMessage } from '@fenix/shared/protocol/messages';
 import type {
   CharacterStore,
   Clock,
+  BountyStore,
   HouseStore,
   IdGenerator,
   Notifier,
@@ -97,5 +99,18 @@ export class FakeHouseStore implements HouseStore {
   save(houses: readonly SavedHouse[]): void {
     this.saves++;
     this.raw = JSON.stringify(houses);
+  }
+}
+
+/** Recompensas guardadas en memoria (pasadas por JSON, como en un archivo de verdad). */
+export class FakeBountyStore implements BountyStore {
+  raw = '[]';
+
+  load(): BountyRecord[] {
+    return parseBountyList(this.raw);
+  }
+
+  save(records: readonly BountyRecord[]): void {
+    this.raw = JSON.stringify(records);
   }
 }

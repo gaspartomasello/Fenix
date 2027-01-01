@@ -4,7 +4,7 @@ import { SPELLS } from '@fenix/shared/magic/spell-catalog';
 import { PixelImage, hexToRgb, type Rgb } from './pixel-art';
 import { drawPixelPitchfork } from './pixel-pitchfork-art';
 import { drawStatic } from './static-art';
-import { CHEST_ART } from '@fenix/shared/housing/furniture';
+import { FIXTURE_ART } from '@fenix/shared/items/fixture-art';
 import { drawPixelSickle } from './pixel-sickle-art';
 import { weaponSprite } from './weapon-sprites-art';
 import {
@@ -332,7 +332,33 @@ function houseDeed(c: VolumeCanvas, seal: Ramp, lot = false): void {
 }
 
 /** Los objetos que tienen modelo propio (los muebles usan el dibujo de su pieza). */
-type ModeledKind = Exclude<BaseItemKind, `furniture-${string}` | `placed-chest-${string}`>;
+/** Echado hacia atrás: una cabeza que mira al jugador, aunque los objetos se vean desde arriba. */
+const LEAN = 0.6;
+const LEANING = [
+  [1, 0, 0],
+  [0, Math.cos(LEAN), -Math.sin(LEAN)],
+  [0, Math.sin(LEAN), Math.cos(LEAN)],
+] as const;
+function lean([x, y, z]: Vec3): Vec3 {
+  const up = y - 4;
+  return [
+    x,
+    4 + up * Math.cos(LEAN) + z * Math.sin(LEAN),
+    z * Math.cos(LEAN) - up * Math.sin(LEAN),
+  ];
+}
+
+/** Parado, sin girar. */
+const UPRIGHT = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+] as const;
+
+type ModeledKind = Exclude<
+  BaseItemKind,
+  `furniture-${string}` | `placed-chest-${string}` | 'bounty-board'
+>;
 
 const MODELS: Readonly<Record<ModeledKind, Model>> = {
   gold(c) {
@@ -2075,6 +2101,58 @@ const MODELS: Readonly<Record<ModeledKind, Model>> = {
       c.sphere([-0.6, 0.9, side * 4.6], 0.65, skin);
     }
   },
+  'severed-head'(c) {
+    // La cabeza de un buscado, con los ojos cerrados, sobre un trapo manchado.
+    const skin = solid(ramp([196, 156, 124]));
+    const hair = ramp([74, 50, 34]);
+    const dark = solid(ramp([52, 34, 28]));
+    c.ellipsoid([0, 0.4, 0.6], UPRIGHT, [6.4, 0.5, 5.2], (s) =>
+      tone(
+        Math.hypot(s.p[0], s.p[2] - 0.6) < 3.9 ? ramp([128, 34, 30]) : ramp([176, 160, 132]),
+        s.light,
+        noise(Math.floor(s.p[0]), Math.floor(s.p[2]), 5) > 0.7 ? -1 : 0,
+      ),
+    );
+    c.ellipsoid(lean([0, 4.6, 0]), LEANING, [3.2, 4, 3.5], skin);
+    // Pelo revuelto: el casco, la nuca y unos mechones.
+    const strands: Material = (s) =>
+      tone(
+        hair,
+        s.light,
+        noise(Math.floor(s.p[0] * 1.6), Math.floor(s.p[1] * 0.7), 3) > 0.6 ? 1 : 0,
+      );
+    c.ellipsoid(lean([0, 6.3, -0.9]), LEANING, [3.7, 3, 3.5], strands);
+    for (const side of [-1, 1]) {
+      c.limb(lean([side * 3.1, 6.4, 0]), lean([side * 3.5, 2, -0.4]), 0.9, 0.5, strands);
+      // Cejas y párpados cerrados.
+      c.limb(lean([side * 0.7, 5.3, 3.25]), lean([side * 2.1, 5.4, 2.7]), 0.3, 0.25, dark);
+      c.limb(lean([side * 0.8, 4.5, 3.35]), lean([side * 1.9, 4.4, 2.9]), 0.18, 0.18, dark);
+    }
+    c.ellipsoid(lean([0, 4, 3.5]), LEANING, [0.55, 1, 0.7], skin);
+    // Barba, con la boca apenas marcada.
+    c.ellipsoid(lean([0, 2, 1.7]), LEANING, [2.5, 1.9, 2.1], strands);
+    c.limb(lean([-0.8, 2.9, 3.6]), lean([0.8, 2.9, 3.6]), 0.22, 0.22, solid(ramp([120, 60, 52])));
+  },
+  skull(c) {
+    const bone: Material = (s) =>
+      tone(
+        ramp([222, 210, 180]),
+        s.light,
+        noise(Math.floor(s.p[0] * 1.2), Math.floor(s.p[1] * 1.2), 9) > 0.82 ? -1 : 0,
+      );
+    const hollow = solid(ramp([34, 26, 22]));
+    c.ellipsoid(lean([0, 5, -0.4]), LEANING, [3.9, 3.7, 4.2], bone);
+    // Pómulos y mandíbula.
+    c.ellipsoid(lean([0, 2.7, 1.9]), LEANING, [2.7, 1.5, 1.9], bone);
+    c.ellipsoid(lean([0, 1.1, 1.8]), LEANING, [2.2, 1, 1.7], bone);
+    for (const side of [-1, 1])
+      c.ellipsoid(lean([side * 1.5, 4.4, 3.3]), LEANING, [1.05, 1.1, 0.7], hollow);
+    c.ellipsoid(lean([0, 3.1, 3.7]), LEANING, [0.4, 0.7, 0.4], hollow);
+    // Los dientes: una hilera con huecos oscuros.
+    for (let i = -2; i <= 2; i++)
+      c.limb(lean([i * 0.65, 1.5, 3.6]), lean([i * 0.65, 2.2, 3.65]), 0.13, 0.13, hollow);
+    c.limb(lean([-1.6, 1.85, 3.5]), lean([1.6, 1.85, 3.5]), 0.14, 0.14, hollow);
+  },
   'player-bones'(c) {
     // Los huesos que quedan: la calavera, el costillar y los huesos largos desparramados.
     const bone = solid(ramp([222, 212, 188]));
@@ -2698,7 +2776,7 @@ export function drawItem(
   if (kind === 'sickle') return drawPixelSickle(style);
   const sourceSprite = weaponSprite(kind, style);
   if (sourceSprite) return sourceSprite;
-  const piece = ITEMS[kind].furniture ?? CHEST_ART[kind];
+  const piece = ITEMS[kind].furniture ?? FIXTURE_ART[kind];
   if (piece)
     return fitted(drawStatic(piece, 0), ITEM_ART_SIZE * (style === 'icon' ? ICON_DETAIL : 1));
   // Los íconos (mochila, ventanas) se dibujan al doble de resolución: más detalle.

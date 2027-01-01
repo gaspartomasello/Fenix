@@ -8,6 +8,7 @@ import type { EffectSnapshot } from '../domain/magic/effects';
 import type { Body } from '../domain/creatures/creature-catalog';
 import type { NpcRole } from '../domain/economy/vendors';
 import type { MountKind } from '../domain/mounts/mount-catalog';
+import type { WantedPoster } from '../domain/social/bounties';
 import type { StaticPlacement } from '../domain/world/statics';
 import type { ContainerLook } from '../domain/world/statics';
 import type { ChatChannel, SocialCommand } from '../domain/social/groups';
@@ -93,6 +94,8 @@ export interface ItemSnapshot {
   readonly newbie?: true;
   /** Cuerpo o restos de un jugador: de quién es. */
   readonly corpseOf?: string;
+  /** Cabeza o calavera: de quién era. */
+  readonly headOf?: string;
   /** Cuerpo de un jugador: cómo era y lo que todavía tiene puesto (se dibuja así, tirado). */
   readonly corpseLook?: CorpseLook;
 }
@@ -354,6 +357,30 @@ export interface FurnitureActionRequest {
   readonly type: 'furnitureAction';
   readonly position: Position;
   readonly action: 'turn' | 'pickUp';
+}
+
+/** Ver los buscados con un capitán de la guardia (el tablón se abre como un objeto). */
+export interface OpenBountiesRequest {
+  readonly type: 'openBounties';
+  readonly npcId: EntityId;
+}
+
+/** Entregarle al capitán todas las cabezas que se llevan. */
+export interface DeliverHeadsRequest {
+  readonly type: 'deliverHeads';
+  readonly npcId: EntityId;
+}
+
+/** Sacarle la cabeza a un cuerpo abierto. */
+export interface TakeHeadRequest {
+  readonly type: 'takeHead';
+  readonly corpseId: EntityId;
+}
+
+/** La víctima ofrece oro del banco por su asesino (después de un `bountyOffer`). */
+export interface PledgeBountyRequest {
+  readonly type: 'pledgeBounty';
+  readonly amount: number;
 }
 
 export interface BuyRequest {
@@ -631,6 +658,10 @@ export type ClientMessage =
   | HouseSecurityRequest
   | HouseDesignRequest
   | PlaceFurnitureRequest
+  | OpenBountiesRequest
+  | DeliverHeadsRequest
+  | TakeHeadRequest
+  | PledgeBountyRequest
   | FurnitureActionRequest
   | BuyRequest
   | SellRequest
@@ -1016,6 +1047,34 @@ export interface HouseSnapshot {
   readonly furniture?: readonly StaticPlacement[];
 }
 
+/** Los buscados: el tablón, o el capitán de la guardia (que además recibe las cabezas). */
+export interface BountyBoardMessage {
+  readonly type: 'bountyBoard';
+  readonly town: string;
+  readonly wanted: readonly WantedPoster[];
+  /** Solo con el capitán: con quién se habla y lo que vale cada cabeza que se lleva. */
+  readonly captain?: {
+    readonly id: EntityId;
+    readonly name: string;
+    readonly heads: readonly { readonly name: string; readonly price: number }[];
+  };
+}
+
+/** Al cuerpo que se acaba de abrir se le puede sacar la cabeza (`null`: ya no). */
+export interface CorpseHeadMessage {
+  readonly type: 'corpseHead';
+  readonly corpseId: EntityId;
+  /** `crime`: era inocente, sacársela es un crimen. */
+  readonly head: 'wanted' | 'crime' | null;
+}
+
+/** Un jugador te asesinó: podés ofrecer hasta `max` monedas del banco por su cabeza. */
+export interface BountyOfferMessage {
+  readonly type: 'bountyOffer';
+  readonly killer: string;
+  readonly max: number;
+}
+
 /** Todas las casas del mundo (al entrar). */
 export interface HousesMessage {
   readonly type: 'houses';
@@ -1163,6 +1222,9 @@ export type ServerMessage =
   | ShipMovedMessage
   | ShipPanelMessage
   | HousesMessage
+  | BountyBoardMessage
+  | CorpseHeadMessage
+  | BountyOfferMessage
   | HouseChangedMessage
   | HouseRemovedMessage
   | HousePanelMessage

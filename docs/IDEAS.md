@@ -40,40 +40,9 @@ de programarla.
 
 ## Caza de recompensas y cabezas
 
-Los asesinos son temibles, pero tienen precio.
-
-1. **Contador**: el de muertes que ya existe (`MURDERER_KILLS`, nombre rojo a las 3). La
-   recompensa crece con cada víctima; mientras más suma el contador, más vale la cabeza
-   (**pendiente**: la curva exacta, p. ej. 500 de oro por víctima o creciente).
-2. **Descuartizar**: sobre el cuerpo de un jugador, con cuchillo, hacha o espada, se saca el
-   objeto **«Cabeza de <nombre>»**. El cuerpo queda sin cabeza.
-3. **Cobrar**: se entrega la cabeza al capitán de la guardia o en un tablón de recompensas de un
-   pueblo. Se paga, la cabeza queda colgada como trofeo y el asesino recibe el aviso («Tu cabeza
-   fue entregada en Puerto Ceniza»).
-4. **Quién pone el precio**: lo que paga el pueblo, y además las víctimas pueden sumar oro propio
-   al morir («¿Querés ofrecer una recompensa por tu asesino?»).
-5. **Trofeo**: la cabeza sigue siendo un objeto aunque no se cobre (guardarla, exhibirla).
-
-Decisiones propuestas (**pendiente** de confirmar):
-
-- **Contra la trampa de los amigos** (uno mata para subir su precio, el otro lo mata y cobra):
-  al cobrar la cabeza se le borran las muertes al asesino; o se cobra solo lo que pusieron las
-  víctimas.
-- **De quién se saca la cabeza**: solo de criminales y asesinos. Hacerlo con un inocente cuenta
-  como crimen.
-- **Cuerpo de los jugadores**: hoy al morir queda solo el fantasma; hace falta un cuerpo de
-  jugador (con lo que llevaba, saqueable si era criminal o asesino, y su cabeza). según el diseño del juego
-  (referencia: un servidor de referencia, `Mobile.DefaultCorpseDecay`): el cuerpo dura **7 minutos**, después se
-  vuelve **huesos** (con lo que quedaba adentro) y los huesos duran **otros 7 minutos** antes de
-  desaparecer. Los cuerpos de criaturas no se vuelven huesos: desaparecen (en Fenix hoy, 2
-  minutos con botín y 20 segundos vacíos). **Pendiente**: si se usan los mismos 7 + 7 minutos.
-- **La cabeza se pudre** (decidido): pasados unos días de juego la cabeza se transforma en
-  **«Calavera de <nombre>»**. La calavera ya no se cobra: queda como trofeo para siempre
-  (guardarla, exhibirla en una casa, mostrarla). **Pendiente**: cuántos días tarda.
-
-Módulo: `features/bounties/`. Necesita un evento nuevo en el núcleo, `playerSlain` (un jugador
-mató a otro), emitido por el combate; registra el uso del cuchillo sobre un cuerpo y suma el
-capitán de la guardia o el tablón. No toca por dentro el combate ni la reputación.
+Hecho en la etapa 152 (ver `docs/ARQUITECTURA.md`, «Recompensas, cabezas y buscados»). Ideas que
+quedaron afuera: que la cabeza entregada quede colgada en el pueblo como trofeo, y que la recompensa
+crezca más rápido con cada víctima.
 
 ## Estética según el rol
 

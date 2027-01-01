@@ -40,6 +40,8 @@ export class Corpses {
     private readonly items: ItemNotifications,
     private readonly notifier: Notifier,
     private readonly social: SocialNotifications,
+    /** Alguien abrió un cuerpo (para lo que otros módulos hagan con él). */
+    private readonly opened: (player: Player, corpseId: EntityId) => void = () => undefined,
   ) {
     items.watchCorpses((corpseId, actorId) => {
       this.looted(corpseId, actorId);
@@ -176,6 +178,7 @@ export class Corpses {
     }
     this.viewers.set(playerId, corpseId);
     this.send(playerId, corpse);
+    this.opened(player, corpseId);
   }
 
   /**

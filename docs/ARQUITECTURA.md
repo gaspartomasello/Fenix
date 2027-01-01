@@ -1708,3 +1708,24 @@ salvajes). Las ciudades se conocen desde el principio; lo demás aparece recién
 14 tiles (`DISCOVER_RANGE`). Lo descubierto se guarda en el navegador por personaje
 (`app/map-memory.ts`). En **Opciones → General → Nombres en el mapa** se muestra u oculta cada
 categoría (las encrucijadas, ocultas de entrada: son muchas).
+
+## Recompensas, cabezas y buscados (etapa 152)
+
+`features/bounties` (reglas en `shared/social/bounties.ts`). Cada pueblo con guardia tiene un
+**capitán** (rol `captain`) y un **tablón** (objeto fijo `bounty-board`) al lado de un guardia.
+
+- **Precio**: 500 de oro por víctima desde las 3 que ponen el nombre en rojo, con tope de 5000. La
+  cuenta sigue a las muertes del jugador: si el tiempo le perdona una, el precio baja. La víctima
+  puede sumar oro de su banco al morir (`bountyOffer` → `pledgeBounty`, dos minutos para decidir).
+- **Cabeza**: al abrir un cuerpo (evento `corpseOpened`), si se puede, el servidor avisa con
+  `corpseHead` y la ventana muestra el botón. Hace falta un cuchillo, una espada o un hacha. La de un
+  inocente es un crimen, no se paga y el seguro la impide.
+- **Cobro**: se entrega al capitán. Las muertes del asesino vuelven a cero (si no está conectado, al
+  entrar) y la cuenta pasa de ronda (`BountyRecord.round`): una cabeza cortada antes ya no vale.
+- **Pudrición**: a los siete días del juego queda la calavera. Se guarda cuánto falta (`rotLeft`) y no
+  una hora, porque el reloj del juego arranca de cero en cada inicio; solo corre con el mundo andando.
+- **Bandidos buscados** (`wanted-bandits.ts`): cuatro a la vez, con nombre, precio y compinches, en
+  lugares con nombre o en encrucijadas cercanas a uno. En un campamento habitado usan su gente. Al
+  deshacerse el cuerpo, a los cinco minutos aparece otro.
+- Las cuentas se guardan con `BountyStore` (`recompensas.json`; en el modo solo, en el navegador).
+- El combate emite `playerSlain`; el módulo no toca por dentro ni el combate ni los cuerpos.

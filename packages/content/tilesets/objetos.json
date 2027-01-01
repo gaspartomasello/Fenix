@@ -3,10 +3,10 @@
   "name": "objetos",
   "tilewidth": 136,
   "tileheight": 168,
-  "tilecount": 280,
-  "columns": 280,
+  "tilecount": 281,
+  "columns": 281,
   "image": "objetos.png",
-  "imagewidth": 38080,
+  "imagewidth": 38216,
   "imageheight": 168,
   "tileoffset": {
     "x": -46,
@@ -2810,6 +2810,16 @@
           "name": "static",
           "type": "string",
           "value": "shop-sign-axe-y"
+        }
+      ]
+    },
+    {
+      "id": 280,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "bounty-board"
         }
       ]
     }

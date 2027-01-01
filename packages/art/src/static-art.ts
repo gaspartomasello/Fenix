@@ -443,6 +443,71 @@ const sign: Model = (c, variant) => {
   }
 };
 
+/**
+ * El tablón de los buscados: dos postes y un tejadito, con carteles de
+ * pergamino clavados, que miran a la cámara.
+ */
+const bountyBoard: Model = (c) => {
+  const wood = ramp([112, 78, 48]);
+  const grain: Material = (s) =>
+    tone(
+      wood,
+      s.light,
+      noise(Math.floor(s.p[1] / 1.6), Math.floor((s.p[0] - s.p[2]) / 7), 4) > 0.7 ? -1 : 0,
+    );
+  const at = (u: number, v: number, w: number): Vec3 => {
+    const n = Math.SQRT1_2;
+    return [u * n + w * n, v, -u * n + w * n];
+  };
+  const stones = rocky(ramp([128, 120, 108]), 7);
+  for (const side of [-1, 1]) {
+    c.limb(at(side * 14, 0, 0), at(side * 14, 37, 0), 1.7, 1.5, grain);
+    c.ellipsoid(at(side * 14, 1, 0.6), UP, [3, 1.5, 2.8], stones);
+  }
+  // Las tablas del fondo, con sus juntas.
+  const back = (v: number): void => {
+    for (let u = -12; u <= 12; u += 3) c.sphere(at(u, v, 0), 1.9, grain);
+  };
+  for (let v = 12; v <= 32; v += 2.2) back(v);
+  // Tejadito a dos aguas.
+  const roof = ramp([84, 54, 36]);
+  const shingles: Material = (s) => {
+    const u = (s.p[0] - s.p[2]) * Math.SQRT1_2;
+    const row = Math.floor(s.p[1] / 2);
+    const seam = Math.abs((((u + (row % 2) * 2.5) % 5) + 5) % 5) < 0.7 || s.p[1] % 2 < 0.45;
+    return tone(roof, s.light, seam ? -1 : noise(Math.floor(u / 5), row, 6) > 0.5 ? 1 : 0);
+  };
+  c.polygon([at(-17, 36, 5), at(17, 36, 5), at(17, 42, 0), at(-17, 42, 0)], shingles);
+  c.polygon([at(-17, 36, -5), at(17, 36, -5), at(17, 42, 0), at(-17, 42, 0)], solid(roof, -1));
+  // Carteles: pergamino, la cara del buscado y unos renglones.
+  const ink = ramp([70, 44, 30]);
+  for (const [u, v, half, tall] of [
+    [-7.4, 23.5, 3.6, 6],
+    [1, 25, 3.8, 5.4],
+    [8.4, 21.5, 3.3, 5.6],
+    [0.6, 14.8, 3.2, 3.2],
+  ] as const) {
+    const paper = ramp(v > 24 ? [226, 206, 160] : [210, 186, 138]);
+    c.polygon(
+      [
+        at(u - half, v - tall, 2.6),
+        at(u + half, v - tall + 0.5, 2.6),
+        at(u + half, v + tall, 2.6),
+        at(u - half, v + tall - 0.4, 2.6),
+      ],
+      (s) => {
+        const across = (s.p[0] - s.p[2]) * Math.SQRT1_2 - u;
+        const up = s.p[1] - v;
+        const face = Math.hypot(across, (up - tall * 0.25) * 0.85) < half * 0.5;
+        const line =
+          up < -tall * 0.25 && Math.round(up * 1.1) % 2 === 0 && Math.abs(across) < half * 0.7;
+        return tone(face || line ? ink : paper, s.light, 1);
+      },
+    );
+    c.sphere(at(u, v + tall - 0.9, 3), 0.55, metal(IRON));
+  }
+};
+
 const shrine: Model = (c) => {
   const stone = ramp([152, 148, 164]);
   const rune = ramp([110, 176, 246]);
@@ -3575,6 +3640,7 @@ const SPECS: Readonly<Record<StaticKind, StaticSpec>> = {
   well: { model: well, shadow: [18, 8] },
   lamp: { model: lamp, shadow: [6, 3] },
   sign: { model: sign, shadow: [11, 5] },
+  'bounty-board': { model: bountyBoard, shadow: [17, 6] },
   shrine: { model: shrine, shadow: [18, 8] },
   ankh: { model: ankh, shadow: [12, 6] },
   menhir: { model: menhir, shadow: [20, 9] },

@@ -196,6 +196,11 @@ export const BASE_ITEM_KINDS = [
   // El cuerpo de un jugador muerto, con lo que llevaba, y los restos en que se convierte.
   'player-corpse',
   'player-bones',
+  // La cabeza de un buscado (se cobra con el capitán de la guardia); con los días, calavera.
+  'severed-head',
+  'skull',
+  // El tablón de los buscados, en cada pueblo
+  'bounty-board',
   // Muros y campos mágicos (fijos en el suelo, por un rato)
   'field-stone',
   'field-fire',
@@ -504,6 +509,14 @@ const BASE: Readonly<Record<BaseItemKind, Spec>> = {
   'player-bones': {
     name: 'montón de huesos',
     plural: 'montones de huesos',
+    article: 'un',
+    fixed: true,
+  },
+  'severed-head': { name: 'cabeza', plural: 'cabezas', article: 'una', color: 0xc99a78 },
+  skull: { name: 'calavera', plural: 'calaveras', article: 'una', color: 0xe6dcc2 },
+  'bounty-board': {
+    name: 'tablón de recompensas',
+    plural: 'tablones de recompensas',
     article: 'un',
     fixed: true,
   },
