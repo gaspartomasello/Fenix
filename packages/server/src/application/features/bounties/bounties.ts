@@ -5,9 +5,9 @@ import type { EntityId } from '@fenix/shared/protocol/messages';
 import {
   HEAD_ROT_MS,
   MAX_PLEDGE,
+  MURDER_FINE,
   PLEDGE_MS,
   cutsHeads,
-  playerBounty,
   type WantedPoster,
 } from '@fenix/shared/social/bounties';
 import { MURDERER_KILLS } from '@fenix/shared/social/reputation';
@@ -47,9 +47,9 @@ const coins = (amount: number): string => `${amount} ${amount === 1 ? 'moneda' :
 
 /**
  * Las recompensas (ver `@fenix/shared/social/bounties`): lleva la cuenta de
- * cada asesino, deja cortar cabezas y las paga. Al cobrarse la cabeza de un
- * jugador, sus muertes quedan saldadas y el pueblo no vuelve a pagar por
- * esas víctimas; las cabezas cortadas antes del cobro dejan de valer.
+ * cada asesino, le cobra las multas, deja cortar cabezas y las paga con lo
+ * juntado. Al cobrarse la cabeza de un jugador, sus muertes quedan saldadas
+ * (la multa que no pagó, no) y lo juntado vuelve a cero; las cabezas cortadas antes del cobro dejan de valer.
  */
 export class Bounties {
   private readonly records = new Map<string, BountyRecord>();
@@ -106,17 +106,22 @@ export class Bounties {
       this.save();
     }
     this.sync(player);
+    this.collect(player);
   }
 
   leaving(player: Player): void {
     this.sync(player);
+    this.collect(player);
     this.offers.delete(player.id);
   }
 
-  /** Cada tanto: el tiempo perdona muertes, y se olvidan los cuerpos y ofertas que ya no están. */
+  /** Cada tanto: el tiempo perdona muertes, se cobran las multas que se deben y se olvidan los cuerpos y ofertas que ya no están. */
   tick(): void {
     const { world, clock } = this.kernel;
-    for (const player of world.allPlayers()) this.sync(player);
+    for (const player of world.allPlayers()) {
+      this.sync(player);
+      this.collect(player);
+    }
     for (const id of this.beheaded)
       if (!world.items.get(id) && !this.bandits.of(id)) this.beheaded.delete(id);
     for (const [id, offer] of this.offers) if (clock.now() >= offer.until) this.offers.delete(id);
@@ -128,10 +133,8 @@ export class Bounties {
       this.say(killer, `Podés llevarle la cabeza de ${victim.name} al capitán de la guardia.`);
       return;
     }
-    const max = Math.min(
-      MAX_PLEDGE,
-      this.banked(victim).reduce((sum, i) => sum + i.amount, 0),
-    );
+    this.fine(killer);
+    const max = Math.min(MAX_PLEDGE, this.bankedGold(victim));
     if (max === 0) return;
     this.offers.set(victim.id, {
       killer: killer.name,
@@ -142,6 +145,7 @@ export class Bounties {
 
   creatureSlain(killer: Player, creature: Creature): void {
     this.sync(killer);
+    if (creature.definition.innocent && !creature.contracted) this.fine(killer);
     const outlaw = this.bandits.of(creature.id);
     if (outlaw)
       this.say(
@@ -159,30 +163,52 @@ export class Bounties {
       this.say(player, 'Ya pasó el momento de ofrecer una recompensa.');
       return;
     }
-    const stacks = this.banked(player);
-    const gold = stacks.reduce((sum, i) => sum + i.amount, 0);
-    if (amount > Math.min(MAX_PLEDGE, gold)) {
+    if (amount > Math.min(MAX_PLEDGE, this.bankedGold(player))) {
       this.say(player, 'No tenés tanto oro en el banco.');
       return;
     }
     this.offers.delete(playerId);
-    const changes = emptyChanges();
-    let left = amount;
-    for (const stack of stacks) {
-      const used = Math.min(left, stack.amount);
-      left -= used;
-      if (used === stack.amount) this.kernel.world.items.destroy(stack.id, changes);
-      else stack.amount -= used;
-      changes.inventories.add(playerId);
-      if (left === 0) break;
-    }
-    this.kernel.items.publish(changes, playerId);
+    this.withdraw(player, amount);
     this.record(offer.killer).pledged += amount;
     this.save();
     this.say(
       player,
       `Ofreciste ${coins(amount)} por la cabeza de ${offer.killer}. Las cobra quien se la lleve a la guardia.`,
     );
+  }
+
+  /** Mató a un inocente: la multa se le cobra del banco, y lo que falte queda debiéndolo. */
+  private fine(killer: Player): void {
+    this.record(killer.name).debt += MURDER_FINE;
+    this.say(
+      killer,
+      `La guardia te puso una multa de ${coins(MURDER_FINE)}. Sale de tu banco y es el precio de tu cabeza.`,
+    );
+    if (!this.collect(killer)) {
+      this.say(killer, this.owing(killer));
+      this.save();
+    }
+  }
+
+  /** Pasa del banco del asesino al precio de su cabeza lo que debe (o lo que tenga). */
+  private collect(player: Player): boolean {
+    const record = this.records.get(fold(player.name));
+    if (!record || record.debt === 0) return false;
+    const amount = Math.min(record.debt, this.bankedGold(player));
+    if (amount === 0) return false;
+    this.withdraw(player, amount);
+    record.debt -= amount;
+    record.pledged += amount;
+    this.save();
+    this.say(player, `Pagaste ${coins(amount)} de multa con tu banco. ${this.owing(player)}`);
+    return true;
+  }
+
+  private owing(player: Player): string {
+    const debt = this.records.get(fold(player.name))?.debt ?? 0;
+    return debt > 0
+      ? `Debés ${coins(debt)}: se te van a descontar cuando deposites.`
+      : 'No debés nada más.';
   }
 
   // ── Las cabezas ───────────────────────────────────────────────
@@ -238,7 +264,7 @@ export class Bounties {
       player,
       price > 0
         ? `Te llevás la cabeza de ${neck.name}. Un capitán de la guardia paga ${coins(price)} por ella; no tardes, que se pudre.`
-        : `Te llevás la cabeza de ${neck.name}. Nadie ofrece nada por ella.`,
+        : `Te llevás la cabeza de ${neck.name}. Por ahora no hay oro juntado por ella.`,
     );
     if (neck.head !== 'crime') return;
     const changed = player.reputation.markCriminal(clock.now());
@@ -330,6 +356,8 @@ export class Bounties {
 
   talk(player: Player, npc: Npc, words: string): string | null {
     if (npc.role !== 'captain') return null;
+    if (/\b(multas?|deudas?|debo)\b/.test(words))
+      return `Por cada inocente que matás, ${coins(MURDER_FINE)} de multa, y ese oro es para quien me traiga tu cabeza. ${this.owing(player)}`;
     if (!/\b(recompensas?|buscad[oa]s?|cabezas?|tablon|bandidos?|asesinos?|trabajo)\b/.test(words))
       return null;
     const worth = this.heads(player).some((h) => this.worth(h.mark) > 0);
@@ -368,8 +396,8 @@ export class Bounties {
       .filter((r) => r.victims >= MURDERER_KILLS)
       .map((r): WantedPoster => ({
         name: r.name,
-        price: playerBounty(r.victims, r.pledged),
-        crime: `Mató a ${r.victims} inocentes.`,
+        price: r.pledged,
+        crime: `Mató a ${r.victims} inocentes.${r.debt > 0 ? ` Todavía debe ${coins(r.debt)} de multa: cuando pague, su cabeza va a valer más.` : ''}`,
       }));
     return [...bandits, ...murderers].sort((a, b) => b.price - a.price);
   }
@@ -411,10 +439,10 @@ export class Bounties {
     if (mark.price !== undefined) return mark.price;
     const record = this.records.get(fold(mark.name));
     if (!record || record.round !== mark.round) return 0;
-    return playerBounty(record.victims, record.pledged);
+    return record.pledged;
   }
 
-  /** Se cobró su cabeza: el asesino vuelve a empezar de cero. */
+  /** Se cobró su cabeza: sus muertes vuelven a cero, pero la multa que no pagó la sigue debiendo. */
   private settleDebt(name: string, town: string): void {
     const record = this.record(name);
     record.victims = 0;
@@ -423,7 +451,10 @@ export class Bounties {
     const player = this.kernel.world.findByName(name);
     if (player) {
       this.forgive(player);
-      this.say(player, `Tu cabeza fue entregada en ${town}. Tus muertes quedaron saldadas.`);
+      this.say(
+        player,
+        `Tu cabeza fue entregada en ${town}. Tus muertes quedaron saldadas.${record.debt > 0 ? ` ${this.owing(player)}` : ''}`,
+      );
     } else record.pardon = true;
     this.save();
   }
@@ -433,7 +464,7 @@ export class Bounties {
     else this.kernel.social.sendSocial(player);
   }
 
-  /** La cuenta sigue a las muertes que el jugador tiene encima (también las que el tiempo perdonó). */
+  /** La cuenta sigue a las muertes que el jugador tiene encima (el tiempo las perdona; la multa no). */
   private sync(player: Player): void {
     const { murders } = player.reputation;
     if ((this.records.get(fold(player.name))?.victims ?? 0) === murders) return;
@@ -444,19 +475,40 @@ export class Bounties {
   private record(name: string): BountyRecord {
     const known = this.records.get(fold(name));
     if (known) return known;
-    const record: BountyRecord = { name, victims: 0, pledged: 0, pardon: false, round: 0 };
+    const record: BountyRecord = { name, victims: 0, pledged: 0, debt: 0, pardon: false, round: 0 };
     this.records.set(fold(name), record);
     return record;
   }
 
   private save(): void {
     this.kernel.bountyStore?.save(
-      [...this.records.values()].filter((r) => r.victims || r.pledged || r.pardon || r.round),
+      [...this.records.values()].filter(
+        (r) => r.victims || r.pledged || r.debt || r.pardon || r.round,
+      ),
     );
   }
 
   private banked(player: Player): Item[] {
     return this.kernel.world.items.bankOf(player.id).filter((i) => i.kind === 'gold');
+  }
+
+  private bankedGold(player: Player): number {
+    return this.banked(player).reduce((sum, i) => sum + i.amount, 0);
+  }
+
+  /** Saca oro del banco (quien llama ya miró que alcance). */
+  private withdraw(player: Player, amount: number): void {
+    const changes = emptyChanges();
+    let left = amount;
+    for (const stack of this.banked(player)) {
+      if (left === 0) break;
+      const used = Math.min(left, stack.amount);
+      left -= used;
+      if (used === stack.amount) this.kernel.world.items.destroy(stack.id, changes);
+      else stack.amount -= used;
+      changes.inventories.add(player.id);
+    }
+    this.kernel.items.publish(changes, player.id);
   }
 
   private captainNear(

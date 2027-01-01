@@ -1,10 +1,12 @@
 import { DEFAULT_APPEARANCE } from '@fenix/shared/character/appearance';
+import { CREATURES, CREATURE_KINDS } from '@fenix/shared/creatures/creature-catalog';
 import type { EntityId, ServerMessage } from '@fenix/shared/protocol/messages';
 import { HEAD_ROT_MS, NEXT_BANDIT_MS, WANTED_BANDITS } from '@fenix/shared/social/bounties';
 import { Terrain } from '@fenix/shared/world/terrain';
 import { TileMap } from '@fenix/shared/world/tile-map';
 import { describe, expect, it } from 'vitest';
 import { emptyChanges } from '../domain/items/items';
+import { Creature } from '../domain/creatures/creature';
 import { Npc } from '../domain/npcs/npc';
 import type { Player } from '../domain/player';
 import { World } from '../domain/world';
@@ -73,10 +75,16 @@ function createArena(store = new FakeBountyStore(), characters = new FakeCharact
     const player = world.get(result.playerId);
     if (!player) throw new Error('sin jugador');
     // Sin el oro inicial, para contar solo lo cobrado.
-    for (const i of world.items.backpackOf(player.id))
+    for (const i of [...world.items.backpackOf(player.id), ...world.items.bankOf(player.id)])
       if (i.kind === 'gold') world.items.remove(i.id);
     return player;
   };
+  const deposit = (player: Player, amount: number): void => {
+    const location = { type: 'bank', ownerId: player.id, position: { x: 0, y: 0 } } as const;
+    world.items.add(ids.next(), 'gold', amount, location);
+  };
+  const banked = (player: Player): number =>
+    world.items.bankOf(player.id).reduce((sum, i) => sum + (i.kind === 'gold' ? i.amount : 0), 0);
   const give = (player: Player, kind: 'dagger' | 'mace'): void => {
     world.items.addToBackpack(player.id, kind, 1, () => ids.next(), emptyChanges());
   };
@@ -120,6 +128,8 @@ function createArena(store = new FakeBountyStore(), characters = new FakeCharact
     characters,
     captain,
     join,
+    deposit,
+    banked,
     give,
     slay,
     murder,
@@ -132,9 +142,10 @@ function createArena(store = new FakeBountyStore(), characters = new FakeCharact
   };
 }
 
-/** Ana mató tres veces a Beto; Caro la mata a ella. */
+/** Ana, con oro para las multas, mató tres veces a Beto; Caro la mata a ella. */
 function redAna(a = createArena()) {
   const [ana, beto, caro] = [a.join('Ana'), a.join('Beto'), a.join('Caro')];
+  a.deposit(ana, 1500);
   a.murder(ana, beto, 3);
   expect(ana.notoriety).toBe('murderer');
   a.slay(ana, caro);
@@ -159,7 +170,7 @@ describe('recompensas y cabezas', () => {
     expect(message.wanted[0]?.where).toContain('Torre Hueca queda hacia');
   });
 
-  it('la cabeza de un asesino paga 500 por víctima, y sus muertes quedan saldadas', () => {
+  it('la cabeza de un asesino paga las multas que le cobraron, y sus muertes quedan saldadas', () => {
     const { a, ana, caro, body } = redAna();
     a.app.handle(caro.id, { type: 'openCorpse', corpseId: body });
     expect(a.last(caro, 'corpseHead')).toMatchObject({ corpseId: body, head: 'wanted' });
@@ -221,7 +232,6 @@ describe('recompensas y cabezas', () => {
   it('la víctima suma oro de su banco, una sola vez', () => {
     const a = createArena();
     const [ana, beto] = [a.join('Ana'), a.join('Beto')];
-    for (const i of a.world.items.bankOf(beto.id)) a.world.items.remove(i.id);
     a.world.items.add('oro', 'gold', 800, {
       type: 'bank',
       ownerId: beto.id,
@@ -234,6 +244,55 @@ describe('recompensas y cabezas', () => {
     a.app.handle(beto.id, { type: 'pledgeBounty', amount: 300 });
     expect(a.world.items.get('oro')?.amount).toBe(500);
     expect(a.store.load()).toMatchObject([{ name: 'Ana', victims: 1, pledged: 300 }]);
+  });
+
+  it('la multa sale del banco del asesino: entre amigos no se gana nada', () => {
+    const { a, ana, caro, body } = redAna();
+    expect(a.banked(ana)).toBe(0);
+    a.give(caro, 'dagger');
+    a.app.handle(caro.id, { type: 'takeHead', corpseId: body });
+    a.deliver(caro);
+    a.deliver(caro);
+    expect(a.gold(caro) + a.banked(ana) + a.gold(ana)).toBe(1500);
+  });
+
+  it('lo que no alcanza a pagar lo debe, se descuenta al depositar y no se borra con el cobro', () => {
+    const a = createArena();
+    const [ana, beto, caro] = [a.join('Ana'), a.join('Beto'), a.join('Caro')];
+    a.deposit(ana, 200);
+    a.murder(ana, beto, 3);
+    expect(a.store.load()).toMatchObject([{ name: 'Ana', victims: 3, pledged: 200, debt: 1300 }]);
+    a.deposit(ana, 400);
+    a.tick(5000);
+    expect(a.banked(ana)).toBe(0);
+    a.slay(ana, caro);
+    caro.teleport(ana.position);
+    a.give(caro, 'dagger');
+    a.app.handle(caro.id, { type: 'takeHead', corpseId: a.bodyOf('Ana') });
+    a.deliver(caro);
+    expect(a.gold(caro)).toBe(600);
+    expect(ana.reputation.murders).toBe(0);
+    a.deposit(ana, 1000);
+    a.tick(5000);
+    expect(a.banked(ana)).toBe(100);
+    expect(a.store.load()).toMatchObject([{ victims: 0, pledged: 900, debt: 0 }]);
+  });
+
+  it('matar gente de paz también lleva multa, salvo por un encargo del gremio', () => {
+    const a = createArena();
+    const ana = a.join('Ana');
+    a.deposit(ana, 2000);
+    const kind = CREATURE_KINDS.find((k) => CREATURES[k].innocent);
+    if (!kind) throw new Error('sin gente de paz');
+    const neighbour = new Creature('vecino', kind, { x: 42, y: 10 });
+    const target = new Creature('encargo', kind, { x: 43, y: 10 });
+    target.contracted = true;
+    for (const c of [neighbour, target]) a.world.addCreature(c);
+    a.slay(target, ana);
+    expect(a.banked(ana)).toBe(2000);
+    a.slay(neighbour, ana);
+    expect(a.banked(ana)).toBe(1500);
+    expect(ana.reputation.murders).toBe(2);
   });
 
   it('cortarle la cabeza a un inocente es un crimen, y con el seguro puesto no se puede', () => {

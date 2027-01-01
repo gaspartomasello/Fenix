@@ -1714,9 +1714,12 @@ categoría (las encrucijadas, ocultas de entrada: son muchas).
 `features/bounties` (reglas en `shared/social/bounties.ts`). Cada pueblo con guardia tiene un
 **capitán** (rol `captain`) y un **tablón** (objeto fijo `bounty-board`) al lado de un guardia.
 
-- **Precio**: 500 de oro por víctima desde las 3 que ponen el nombre en rojo, con tope de 5000. La
-  cuenta sigue a las muertes del jugador: si el tiempo le perdona una, el precio baja. La víctima
-  puede sumar oro de su banco al morir (`bountyOffer` → `pledgeBounty`, dos minutos para decidir).
+- **Precio** (etapa 153): lo paga el asesino, para que dejarse matar por un amigo no dé ganancia. Cada
+  inocente muerto (jugador o gente de paz) es una multa de 500 (`MURDER_FINE`) que pasa de su banco
+  a `BountyRecord.pledged`. Lo que no alcance queda en `debt` y se descuenta cuando deposita; ni el
+  tiempo ni el cobro de la cabeza borran esa deuda. El pueblo no pone oro. Las víctimas de los encargos
+  del gremio (`Creature.contracted`) no llevan multa. La víctima puede sumar oro de su banco al morir
+  (`bountyOffer` → `pledgeBounty`, dos minutos para decidir).
 - **Cabeza**: al abrir un cuerpo (evento `corpseOpened`), si se puede, el servidor avisa con
   `corpseHead` y la ventana muestra el botón. Hace falta un cuchillo, una espada o un hacha. La de un
   inocente es un crimen, no se paga y el seguro la impide.

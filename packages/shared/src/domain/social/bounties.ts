@@ -2,31 +2,23 @@ import { weaponByKind } from '../combat/weapons';
 import type { CreatureKind } from '../creatures/creature-catalog';
 import type { ItemKind } from '../items/item-catalog';
 import { DAY_LENGTH_MS } from '../rules/daylight';
-import { MURDERER_KILLS } from './reputation';
 
 /**
- * Recompensas: los asesinos tienen precio. El pueblo paga por cada muerte de
- * un inocente (desde las que ponen el nombre en rojo) y las víctimas pueden
- * sumar oro propio. Se le saca la cabeza al cuerpo con algo que corte y se
+ * Recompensas: los asesinos tienen precio, y lo pagan ellos. Por cada
+ * inocente que matan se les cobra una multa de su banco, que queda como
+ * precio de su cabeza; las víctimas pueden sumar oro propio. Así, dejarse
+ * matar por un amigo solo cambia el oro de bolsillo. Se le saca la cabeza al cuerpo con algo que corte y se
  * cobra con un capitán de la guardia. Además hay bandidos buscados, con
  * nombre y precio propios, escondidos en caminos y campamentos.
  */
 
-/** Lo que paga el pueblo por cada víctima, y hasta cuánto. */
-export const BOUNTY_PER_VICTIM = 500;
-export const MAX_TOWN_BOUNTY = 5000;
+/** La multa por cada inocente asesinado. Lo que no alcance a pagar, queda debiéndolo. */
+export const MURDER_FINE = 500;
 /** Lo más que puede ofrecer una víctima por su asesino, y cuánto tiempo tiene para decidirlo. */
 export const MAX_PLEDGE = 10_000;
 export const PLEDGE_MS = 2 * 60 * 1000;
 /** La cabeza se pudre a los siete días del juego: queda la calavera, que ya no se cobra. */
 export const HEAD_ROT_MS = 7 * DAY_LENGTH_MS;
-
-/** Lo que vale la cabeza de un jugador: lo del pueblo más lo que ofrecieron sus víctimas. */
-export function playerBounty(victims: number, pledged: number): number {
-  const town =
-    victims >= MURDERER_KILLS ? Math.min(MAX_TOWN_BOUNTY, victims * BOUNTY_PER_VICTIM) : 0;
-  return town + pledged;
-}
 
 /** ¿Sirve para cortar una cabeza? Espadas, hachas y cuchillos (ni mazas ni palos). */
 export function cutsHeads(kind: ItemKind): boolean {

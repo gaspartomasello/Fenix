@@ -49,6 +49,8 @@ export class Creature implements Mobile {
   lastTickAt = 0;
   /** Creada por un administrador: al morir no reaparece (se va del mundo). */
   temporary = false;
+  /** Víctima de un encargo del gremio de asesinos, que tapa las huellas: no hay multa por matarla. */
+  contracted = false;
   /** Montura: hasta cuándo no se vuelve a avisar al dueño que la atacan. */
   ownerWarnedUntil = 0;
   /** Invocada: jugador que la llamó (pelea para él) y cuándo se desvanece. */
