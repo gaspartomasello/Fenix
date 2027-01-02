@@ -193,6 +193,16 @@ describe('buildCity', () => {
     for (const seat of seats) expect(map.seatAt(seat), seat.kind).toBeDefined();
   });
 
+  it('etapa 159: las casas tienen vajilla, cuadros y alfombras, y se sigue pudiendo caminar', () => {
+    const kinds = new Set(capital.statics.map((s) => s.kind));
+    for (const kind of ['rug', 'washstand', 'laid-table'])
+      expect(kinds.has(kind as never), kind).toBe(true);
+    expect(kinds.has('dish-shelf-x') || kinds.has('dish-shelf-y')).toBe(true);
+    const walked = reachable(map, capital.spawn ?? { x: 0, y: 0 });
+    for (const s of capital.statics)
+      if (s.kind === 'rug') expect(walked.has(`${s.x},${s.y}`), `${s.x},${s.y}`).toBe(true);
+  });
+
   it('hay una casa abandonada con telarañas y escombros, y un mendigo en la plaza', () => {
     const kinds = capital.statics.map((s) => s.kind);
     expect(kinds.filter((k) => k === 'cobweb').length).toBeGreaterThanOrEqual(3);

@@ -1787,3 +1787,13 @@ servidor.
 - **Las criaturas no pierden el hechizo** al recibir golpes; los jugadores sí, salvo con Protección.
 - **La armadura frena algo de la magia** (`magicAbsorb`): con 40 de defensa, unos 2 o 3 puntos por
   hechizo. Vale para jugadores y criaturas; el aliento de fuego y los campos no pasan por ahí.
+
+## Techos de madera y casas con vida (etapa 159)
+
+- **Tablones** (`Terrain.Wood`): con `varies: 'whole'`, como los adoquines. La tabla que cruza al tile
+  vecino es igual en todas las variantes y algunas se cortan en el medio, con otro tono.
+- **Tejuelas** (`Terrain.RoofShake`): el otro techo de las casas de madera de las ciudades; `roofOf`
+  elige uno por casa. Las casas de los jugadores siguen con tablas o piedra.
+- **Cosas de casa** (`homeComforts` en `city-builder.ts`): cada familia tiene lo suyo (cuna, rueca,
+  banco de trabajo, toneles…), más vajilla, cuadros y alfombra. Sortea con una semilla propia, para no
+  mover el resto de la ciudad, y no pone nada que corte el paso (`staysOpen`).

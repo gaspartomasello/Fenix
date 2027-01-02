@@ -186,22 +186,31 @@ const STYLES: Readonly<Record<Terrain, TerrainStyle>> = {
     },
   },
   [Terrain.Wood]: {
-    varies: false,
+    varies: 'whole',
     base: [136, 96, 60],
     paint(u, v, seed) {
-      // Tablones a lo largo del eje x, con veta, juntas y clavos.
+      // Tablones a lo largo del eje x. La tabla que cruza al tile vecino es igual en todas las
+      // variantes (así empalma); la del medio cambia de largo, de tono y de veta.
       const planks = 4;
       const index = Math.min(planks - 1, Math.floor(v * planks));
       const inPlank = v * planks - index;
-      const tone = 0.88 + hash(index, 0, seed) * 0.22;
-      const offset = hash(index, 1, seed);
-      const along = (u + offset) % 1;
-      if (inPlank < 0.08) return [70, 46, 28];
-      if (Math.abs(along - 0.5) < 0.012) return [84, 56, 34];
-      const grain = Math.sin((inPlank * 9 + periodicNoise(u, v, 4, seed) * 3) * Math.PI);
-      let color = shade([138, 96, 58], tone * (1 + grain * 0.05));
-      if (inPlank < 0.16) color = shade(color, 1.1);
-      if (Math.abs(along - 0.45) < 0.02 && Math.abs(inPlank - 0.5) < 0.08) color = [60, 52, 48];
+      if (inPlank < 0.05 || inPlank > 0.95) return [70, 46, 28];
+      const from = 0.14 + hash(index, 1, seed) * 0.3;
+      const to = 0.62 + hash(index, 2, seed) * 0.26;
+      // Menos de la mitad de las tablas se cortan en este tile: las demás siguen de largo.
+      const cut = hash(index, 6, seed) < 0.42;
+      const joint = Math.min(Math.abs(u - from), Math.abs(u - to));
+      if (cut && joint < 0.012) return [84, 56, 34];
+      const own = cut && u > from && u < to;
+      const id = own ? seed : 3;
+      const light = own ? 0.88 + hash(index, 3, seed) * 0.2 : 0.95 + hash(index, 3, 5) * 0.08;
+      const grain = Math.sin((inPlank * 9 + periodicNoise(u, v, 4, id) * 3) * Math.PI);
+      // Algunas tablas tiran a gris y otras a rojizo, apenas.
+      const base = mix([130, 98, 66], [140, 94, 56], own ? hash(index, 4, seed) : 0.6);
+      let color = shade(base, light * (1 + grain * 0.05));
+      if (inPlank < 0.15) color = shade(color, 1.1);
+      const nail = cut ? Math.min(Math.abs(u - from + 0.05), Math.abs(u - to - 0.05)) : 1;
+      if (nail < 0.018 && Math.abs(inPlank - 0.5) < 0.08) color = [60, 52, 48];
       return color;
     },
   },
@@ -735,6 +744,31 @@ const STYLES: Readonly<Record<Terrain, TerrainStyle>> = {
       const base = mix([108, 104, 98], [156, 150, 140], hash(row, col, own));
       const bevel = edge < 0.055 ? (Math.min(fu, fv) < 0.25 ? 1.13 : 0.83) : 1;
       return shade(mix(base, shade(base, 1.1), fbm(u, v, own, 6, 2)), bevel);
+    },
+  },
+  [Terrain.RoofShake]: {
+    varies: 'whole',
+    base: [126, 106, 84],
+    paint(u, v, seed) {
+      // Hileras de tejuelas encimadas: cada una hace sombra sobre la de abajo. La que cruza al
+      // tile vecino es igual en todas las variantes; las demás cambian de tono y de punta.
+      const rows = 6;
+      const cols = 4;
+      const row = Math.min(rows - 1, Math.floor(v * rows));
+      const fv = v * rows - row;
+      const along = u * cols + (row % 2) * 0.5;
+      const col = Math.floor(along) % cols;
+      const fu = along - Math.floor(along);
+      const id = row % 2 === 1 && col === 0 ? 7 : seed;
+      const ragged = id === 7 ? 0.9 : 0.8 + hash(row, col, id + 2) * 0.16;
+      if (fv < 0.07 || fv > 0.94) return [58, 46, 36];
+      if (Math.min(fu, 1 - fu) < 0.07) return [72, 58, 45];
+      if (fv > ragged) return [74, 60, 46];
+      const sun = hash(row, col, id);
+      const base = mix([104, 84, 64], [158, 138, 112], sun);
+      const tint = hash(row, col, id + 5) > 0.8 ? mix(base, [142, 92, 62], 0.45) : base;
+      const grain = periodicNoise(u, v * 0.3, 18, id) > 0.62 ? 0.92 : 1;
+      return shade(tint, (0.86 + fv * 0.26) * grain);
     },
   },
   [Terrain.SewerWater]: {
