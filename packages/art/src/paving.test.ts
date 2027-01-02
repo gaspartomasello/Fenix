@@ -5,6 +5,8 @@ import { drawTerrainTile, TERRAIN_ART_SIZE, TERRAIN_VARIANTS } from './terrain-a
 describe.each([
   ['adoquines de azotea', Terrain.RoofCobble],
   ['lajas', Terrain.Flagstone],
+  ['tablones', Terrain.Wood],
+  ['tejuelas', Terrain.RoofShake],
 ])('%s', (_name, terrain) => {
   const tiles = Array.from({ length: TERRAIN_VARIANTS }, (_, v) => drawTerrainTile(terrain, v));
 

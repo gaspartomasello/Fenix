@@ -310,6 +310,16 @@ export const STATIC_KINDS = [
   'fence-post',
   'iron-fence-corner',
   'iron-fence-post',
+  // Cosas de casa (etapa 159).
+  'laid-table',
+  'washstand',
+  'spinning-wheel',
+  'cradle',
+  'rug',
+  'dish-shelf-x',
+  'dish-shelf-y',
+  'painting-x',
+  'painting-y',
 ] as const;
 
 export type StaticKind = (typeof STATIC_KINDS)[number];
@@ -744,6 +754,15 @@ export const STATICS: Readonly<Record<StaticKind, StaticDefinition>> = {
   'candle-table': define('candle-table', 'mesita con velas', true, 3),
   wardrobe: define('wardrobe', 'ropero', true),
   'potted-plant': define('potted-plant', 'maceta', true),
+  'laid-table': define('laid-table', 'mesa servida', true),
+  washstand: define('washstand', 'palangana', true),
+  'spinning-wheel': define('spinning-wheel', 'rueca', true),
+  cradle: define('cradle', 'cuna', true),
+  rug: define('rug', 'alfombra de lana', false),
+  'dish-shelf-x': define('dish-shelf-x', 'estante con vajilla', false),
+  'dish-shelf-y': define('dish-shelf-y', 'estante con vajilla', false),
+  'painting-x': define('painting-x', 'cuadro', false),
+  'painting-y': define('painting-y', 'cuadro', false),
   'tapestry-x': define('tapestry-x', 'tapiz', false),
   'tapestry-y': define('tapestry-y', 'tapiz', false),
   statue: define('statue', 'estatua', true),

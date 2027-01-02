@@ -43,7 +43,8 @@ export interface Ascent {
   /** Cuántos pisos tiene arriba de la planta baja (0: solo el techo). */
   readonly floors: number;
   /** La azotea de arriba de todo: de piedra (con almenas) o de tablas (con baranda). */
-  readonly roof: 'stone' | 'wood';
+  /** De qué es el techo: adoquines, tablas o tejuelas. */
+  readonly roof: 'stone' | 'wood' | 'shake';
 }
 
 /** Un piso alto armado: el plano, la bajada y (si hay otro arriba) la escalera que sigue. */
@@ -167,6 +168,12 @@ function buildFloor(
   return { name, level, width, height, terrain, statics, down, arrival, up, upBack, anchor };
 }
 
+const ROOF_DECK = {
+  stone: Terrain.RoofCobble,
+  wood: Terrain.Wood,
+  shake: Terrain.RoofShake,
+} as const;
+
 /**
  * La azotea: el techo plano de arriba de todo, con almenas de piedra (o una
  * baranda en las casas de madera) alrededor y la trampilla por donde se sube.
@@ -176,7 +183,7 @@ function buildRoof(ascent: Ascent, level: number, hatchAt: Position | null): Upp
   const width = w + MARGIN * 2;
   const height = h + MARGIN * 2;
   const terrain = new Array<Terrain>(width * height).fill(Terrain.Rock);
-  const deck = ascent.roof === 'stone' ? Terrain.RoofCobble : Terrain.Wood;
+  const deck = ROOF_DECK[ascent.roof];
   // El techo llega hasta las paredes de abajo: incluye la fila y la columna de las
   // paredes del oeste y el norte; las del este y el sur son el borde de adelante.
   for (let y = MARGIN - 1; y < MARGIN + h; y++)
@@ -296,6 +303,8 @@ function furnish(
       put(right, south, random.next() < 0.5 ? 'barrel' : 'keg');
       put(right, north, 'candelabra');
       if (random.next() < 0.5) put(left, south, 'bookshelf-x');
+      put(right, midY, random.next() < 0.5 ? 'washstand' : 'spinning-wheel');
+      put(midX, midY, 'rug');
       break;
   }
 }

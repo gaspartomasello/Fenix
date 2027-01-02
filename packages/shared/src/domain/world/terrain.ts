@@ -41,6 +41,7 @@ export const Terrain = {
   SewerWater: 38,
   Path: 39,
   RoofCobble: 40,
+  RoofShake: 41,
 } as const;
 
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
@@ -350,6 +351,14 @@ export const TERRAINS: Readonly<Record<Terrain, TerrainDefinition>> = {
     id: Terrain.RoofCobble,
     key: 'roof-cobble',
     name: 'adoquines de azotea',
+    walkable: true,
+    blendPriority: -1,
+  },
+  // El otro techo de las casas de madera: tejuelas encimadas, gastadas por el sol.
+  [Terrain.RoofShake]: {
+    id: Terrain.RoofShake,
+    key: 'roof-shake',
+    name: 'tejuelas de madera',
     walkable: true,
     blendPriority: -1,
   },

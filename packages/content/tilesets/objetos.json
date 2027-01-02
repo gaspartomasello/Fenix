@@ -3,10 +3,10 @@
   "name": "objetos",
   "tilewidth": 136,
   "tileheight": 168,
-  "tilecount": 285,
-  "columns": 285,
+  "tilecount": 294,
+  "columns": 294,
   "image": "objetos.png",
-  "imagewidth": 38760,
+  "imagewidth": 39984,
   "imageheight": 168,
   "tileoffset": {
     "x": -46,
@@ -2860,6 +2860,96 @@
           "name": "static",
           "type": "string",
           "value": "iron-fence-post"
+        }
+      ]
+    },
+    {
+      "id": 285,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "laid-table"
+        }
+      ]
+    },
+    {
+      "id": 286,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "washstand"
+        }
+      ]
+    },
+    {
+      "id": 287,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "spinning-wheel"
+        }
+      ]
+    },
+    {
+      "id": 288,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "cradle"
+        }
+      ]
+    },
+    {
+      "id": 289,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "rug"
+        }
+      ]
+    },
+    {
+      "id": 290,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "dish-shelf-x"
+        }
+      ]
+    },
+    {
+      "id": 291,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "dish-shelf-y"
+        }
+      ]
+    },
+    {
+      "id": 292,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "painting-x"
+        }
+      ]
+    },
+    {
+      "id": 293,
+      "properties": [
+        {
+          "name": "static",
+          "type": "string",
+          "value": "painting-y"
         }
       ]
     }

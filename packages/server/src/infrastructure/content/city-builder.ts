@@ -902,6 +902,7 @@ export function buildCity(spec: CitySpec): City {
       twoStorey--;
     }
     furnishHome(plan, home, random, style);
+    if (!style.lawless) homeComforts(plan, home);
   }
   // Las demás casas y negocios, con su techo plano (se ven desde afuera).
   if (!style.lawless)
@@ -1750,15 +1751,19 @@ function upstairs(
       walls: room.kit,
       floor: room.floor,
       floors,
-      roof: roofOf(room.kit),
+      roof: roofOf(room),
     });
     return;
   }
 }
 
-/** Las casas de piedra tienen azotea con almenas; las de madera, un techo de tablas con baranda. */
-function roofOf(kit: WallKit): 'stone' | 'wood' {
-  return kit === LOGS || kit === PLANKS ? 'wood' : 'stone';
+/**
+ * Las casas de piedra tienen azotea con almenas; las de madera, un techo con
+ * baranda, de tablas o de tejuelas según la casa.
+ */
+function roofOf(room: Room): Ascent['roof'] {
+  if (room.kit !== LOGS && room.kit !== PLANKS) return 'stone';
+  return (room.x0 * 7 + room.y0 * 13) % 5 < 3 ? 'shake' : 'wood';
 }
 
 /** El techo plano de una casa de una planta (se ve desde afuera; no se sube). */
@@ -1778,7 +1783,7 @@ function roofOnly(plan: Plan, spec: CitySpec, room: Room): void {
     walls: room.kit,
     floor: room.floor,
     floors: 0,
-    roof: roofOf(room.kit),
+    roof: roofOf(room),
   });
 }
 
@@ -1894,7 +1899,7 @@ function furnishShop(plan: Plan, role: NpcRole, room: Room, random: SeededRandom
       // Mesas con sillas a los lados, más adelante.
       for (let y = spot.y + 3; y <= room.y1; y += 3)
         for (let x = room.x0 + 1; x <= room.x1 - 1; x += 4)
-          if (put(x, y, 'table')) {
+          if (put(x, y, (x + y) % 2 ? 'laid-table' : 'table')) {
             put(x - 1, y, 'chair-e');
             put(x + 1, y, 'chair-w');
           }
@@ -2125,7 +2130,7 @@ function furnishHome(plan: Plan, room: Room, random: SeededRandom, style: Style)
     put(room.x1 - 1, room.y0, random.next() < 0.5 ? 'wardrobe' : 'barrel');
   const tx = Math.min(room.x1 - 1, room.x0 + 2);
   const ty = Math.min(room.y1, room.y0 + 2);
-  if (put(tx, ty, 'table')) {
+  if (put(tx, ty, room.x0 % 3 ? 'laid-table' : 'table')) {
     put(tx - 1, ty, 'chair-e');
     put(tx + 1, ty, 'chair-w');
   }
@@ -2139,6 +2144,80 @@ function furnishHome(plan: Plan, room: Room, random: SeededRandom, style: Style)
     if (plan.bareWall(room.westWall, y)) plan.onWall(room.westWall, y, 'tapestry-y');
   }
   wallLights(plan, room, 'wall-lantern', 1);
+}
+
+/** A qué se dedica la familia: qué se ve en su casa, en orden de importancia. */
+const HOUSEHOLDS: readonly (readonly StaticKind[])[] = [
+  ['cradle', 'washstand', 'stool'],
+  ['spinning-wheel', 'washstand', 'potted-plant'],
+  ['keg', 'crate', 'washstand'],
+  ['workbench', 'plank-stack', 'washstand'],
+  ['washstand', 'potted-plant', 'chest'],
+];
+
+/**
+ * Lo que hace distinta a cada casa: las cosas de la familia contra las
+ * paredes, vajilla y cuadros colgados, y una alfombra en el medio. Sortea con
+ * su propia semilla, así el resto de la ciudad queda como estaba.
+ */
+function homeComforts(plan: Plan, room: Room): void {
+  const random = new SeededRandom(room.x0 * 7919 + room.y0 * 104_729);
+  const keep = reserved(room);
+  const spots: Position[] = [];
+  for (let y = room.y0; y <= room.y1; y++)
+    for (let x = room.x0; x <= room.x1; x++)
+      if (x === room.x0 || x === room.x1 || y === room.y0 || y === room.y1) spots.push({ x, y });
+  const things = HOUSEHOLDS[Math.floor(random.next() * HOUSEHOLDS.length)] ?? [];
+  const wanted = Math.min(things.length, spots.length > 16 ? 3 : 2);
+  for (const kind of things.slice(0, wanted)) {
+    const start = Math.floor(random.next() * spots.length);
+    for (let i = 0; i < spots.length; i++) {
+      const at = spots[(start + i) % spots.length];
+      if (!at || keep.has(`${at.x},${at.y}`) || !plan.isFree(at.x, at.y)) continue;
+      if (!staysOpen(plan, room, at)) continue;
+      plan.put(at.x, at.y, kind);
+      break;
+    }
+  }
+  const c = center(room);
+  if (plan.isFree(c.x, c.y)) plan.put(c.x, c.y, 'rug');
+  // En las paredes del fondo, que son las que se ven: la vajilla y un cuadro.
+  const hang = (along: 'x' | 'y', kind: 'dish-shelf' | 'painting'): boolean => {
+    const from = along === 'x' ? room.x0 : room.y0;
+    const to = along === 'x' ? room.x1 : room.y1;
+    const shift = Math.floor(random.next() * (to - from + 1));
+    for (let i = 0; i <= to - from; i++) {
+      const t = from + ((shift + i) % (to - from + 1));
+      const [x, y] = along === 'x' ? [t, room.northWall] : [room.westWall, t];
+      if (!plan.bareWall(x, y)) continue;
+      plan.onWall(x, y, `${kind}-${along}`);
+      return true;
+    }
+    return false;
+  };
+  const first = random.next() < 0.5 ? 'x' : 'y';
+  const second = first === 'x' ? 'y' : 'x';
+  if (!hang(first, 'dish-shelf')) hang(second, 'dish-shelf');
+  if (random.next() < 0.7) hang(second, 'painting');
+}
+
+/** ¿Se puede seguir llegando a todo el cuarto si se ocupa `at`? */
+function staysOpen(plan: Plan, room: Room, at: Position): boolean {
+  const open = new Set<string>();
+  for (let y = room.y0; y <= room.y1; y++)
+    for (let x = room.x0; x <= room.x1; x++)
+      if (plan.isFree(x, y) && (x !== at.x || y !== at.y)) open.add(`${x},${y}`);
+  const pending = [room.entry];
+  open.delete(`${room.entry.x},${room.entry.y}`);
+  for (let p = pending.pop(); p; p = pending.pop())
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const)
+      if (open.delete(`${p.x + dx},${p.y + dy}`)) pending.push({ x: p.x + dx, y: p.y + dy });
+  return open.size === 0;
 }
 
 /**

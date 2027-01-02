@@ -3637,6 +3637,148 @@ const statue: Model = (c, variant) => {
   c.ellipsoid(at(0, 16, -1.6), FACING, [5.4, 9, 1.4], marble);
 };
 
+/** Mesa con mantel, platos, jarra, pan y fruta. */
+const laidTable: Model = (c, variant) => {
+  const f: Vec3 = [1, 0, 0];
+  for (const [sx, fz] of [
+    [-6, -9],
+    [6, -9],
+    [-6, 9],
+    [6, 9],
+  ] as const)
+    c.box(local(f, sx, 6, fz), facing(f), [1, 6, 1], solid(DARK_WOOD));
+  c.box(local(f, 0, 12.6, 0), facing(f), [8, 1, 11], planks(FURNITURE, 2, 4));
+  const cloth = [ramp([196, 186, 160]), ramp([150, 52, 48]), ramp([70, 96, 130])][variant % 3];
+  c.box(local(f, 0, 13.8, 0), facing(f), [8.3, 0.4, 7.4], solid(cloth ?? LINEN_WHITE));
+  const tin = metal(ramp([176, 176, 182]));
+  for (const t of [-4.4, 4.4]) {
+    c.ellipsoid(local(f, 3.6, 14.6, t), UP, [2.6, 0.4, 2.6], tin);
+    c.ellipsoid(local(f, 3.6, 15.2, t), UP, [1.5, 0.7, 1.5], solid(ramp([168, 104, 58])));
+  }
+  cylinder(c, local(f, -3, 14, 3.4), 5, (t) => 1.9 - t * 0.5, solid(ramp([156, 98, 66])));
+  c.ellipsoid(local(f, -3, 15, -3), UP, [3, 1.5, 2], solid(ramp([204, 154, 84])));
+  for (const [x, z] of [
+    [-0.4, 0],
+    [0.8, 1.2],
+    [0.6, -1.2],
+  ] as const)
+    c.sphere(local(f, x, 15.2, z), 1.1, solid(ramp([190, 48, 40])));
+};
+
+/** Mueble de aseo: palangana y jarra de loza, con una toalla colgada. */
+const washstand: Model = (c) => {
+  const china = solid(ramp([222, 224, 226]), 1);
+  for (const [u, w] of [
+    [-7, -4],
+    [7, -4],
+    [-7, 4],
+    [7, 4],
+  ] as const)
+    c.limb(toCamera(u, 0, w), toCamera(u, 15, w), 0.9, 0.9, solid(DARK_WOOD));
+  c.box(toCamera(0, 15.6, 0), FACING, [9, 1, 5.6], planks(FURNITURE, 0, 4));
+  c.box(toCamera(0, 5, 0), FACING, [8, 0.7, 4.8], planks(DARK_WOOD, 0, 4));
+  cylinder(c, toCamera(-2.6, 16.8, 0), 3, (t) => 2.4 + t * 2.2, china);
+  c.ellipsoid(toCamera(-2.6, 20, 0), UP, [3.9, 0.4, 3.9], solid(ramp([110, 160, 190]), 1));
+  cylinder(c, toCamera(5, 16.8, 0), 7.4, (t) => 2.2 - Math.abs(t - 0.35) * 1.6, china);
+  c.limb(toCamera(7, 19, 0), toCamera(7.4, 22.6, 0), 0.5, 0.5, china);
+  c.box(toCamera(0, 10.6, 5.9), FACING, [3.4, 4, 0.4], solid(ramp([176, 60, 56])));
+};
+
+/** Rueca: la rueda de rayos, el banco y el copo de lana. */
+const spinningWheel: Model = (c) => {
+  const wood = solid(FURNITURE);
+  const dark = solid(DARK_WOOD);
+  for (const [u, w] of [
+    [-8, -2.4],
+    [-8, 2.4],
+    [8, 0],
+  ] as const)
+    c.limb(toCamera(u, 0, w), toCamera(u * 0.8, 9, w * 0.5), 0.9, 0.8, dark);
+  c.box(toCamera(0, 9.6, 0), FACING, [9.4, 0.9, 2.2], planks(FURNITURE, 0, 4));
+  const hub = toCamera(3.4, 19, 0);
+  const rim = (a: number): Vec3 => toCamera(3.4 + Math.cos(a) * 8, 19 + Math.sin(a) * 8, 0);
+  const steps = 22;
+  for (let i = 0; i < steps; i++)
+    c.limb(rim((i / steps) * Math.PI * 2), rim(((i + 1) / steps) * Math.PI * 2), 0.9, 0.9, wood);
+  for (let i = 0; i < 8; i++) c.limb(hub, rim((i / 8) * Math.PI * 2), 0.35, 0.35, dark);
+  c.sphere(hub, 1.4, dark);
+  for (const w of [-1.8, 1.8]) c.limb(toCamera(3.4, 10, w), toCamera(3.4, 19, w), 0.8, 0.7, wood);
+  c.limb(toCamera(-6.6, 10, 0), toCamera(-6.6, 24, 0), 0.7, 0.6, wood);
+  c.ellipsoid(toCamera(-6.6, 25, 0), UP, [2.3, 4, 2.3], solid(LINEN_WHITE));
+};
+
+/** Cuna de madera con mecedoras y una manta. */
+const cradle: Model = (c, variant) => {
+  const wood = planks(FURNITURE, 0, 3);
+  for (const u of [-7, 7]) {
+    c.limb(toCamera(u, 0.8, -4.5), toCamera(u, 0.4, 0), 0.7, 0.7, solid(DARK_WOOD));
+    c.limb(toCamera(u, 0.4, 0), toCamera(u, 0.8, 4.5), 0.7, 0.7, solid(DARK_WOOD));
+    c.box(toCamera(u * 1.15, 8, 0), FACING, [0.8, u < 0 ? 8.5 : 6.5, 4.6], wood);
+  }
+  for (const w of [-4.4, 4.4]) c.box(toCamera(0, 6.4, w), FACING, [8, 4, 0.7], wood);
+  c.box(toCamera(0, 7, 0), FACING, [7.6, 1.4, 3.8], solid(LINEN_WHITE));
+  const blanket = ramp(variant % 2 ? [88, 124, 160] : [186, 96, 84]);
+  c.ellipsoid(toCamera(2, 9, 0), FACING, [5.4, 1.8, 3.9], solid(blanket));
+  c.ellipsoid(toCamera(-5, 9.4, 0), FACING, [1.9, 1.1, 2.8], solid(LINEN_WHITE, 1));
+};
+
+/** Alfombra de lana: una por tile, con guarda, rombo y flecos. */
+const rug: Model = (c, variant) => {
+  const [field, band] = ([
+    [ramp([126, 46, 44]), ramp([206, 176, 116])],
+    [ramp([48, 74, 104]), ramp([204, 190, 150])],
+    [ramp([74, 92, 56]), ramp([214, 184, 120])],
+  ][variant % 3] ?? [RED, GOLD]) as [Ramp, Ramp];
+  c.box([0, 0.3, 0], UP, [13, 0.3, 11], (s) => {
+    const x = Math.abs(s.p[0]);
+    const z = Math.abs(s.p[2]);
+    if (x > 11.6) return tone(band, s.light, Math.floor(s.p[2] + 40) % 2 ? -1 : 0);
+    const border = (x > 8.6 && x < 10) || (z > 8 && z < 9.3 && x < 10);
+    const diamond = Math.abs(x + z * 1.1 - 6) < 0.9 || x + z < 1.8;
+    return tone(border || diamond ? band : field, s.light);
+  });
+};
+
+/** Estante de pared con platos parados y tazas colgadas. */
+function dishShelf(along: 0 | 2): Model {
+  return (c, variant) => {
+    const china = solid(ramp([216, 218, 220]), 1);
+    const blue = solid(ramp([74, 108, 156]));
+    for (const y of [28, 39]) {
+      c.box(edge(along, 0, y, 4.6), UP, edgeHalf(along, 9, 0.7, 2.6), solid(FURNITURE));
+      for (const t of [-6, 0, 6]) {
+        const plate = y === 39 || (t + variant) % 2 === 0;
+        if (plate) {
+          const at = edge(along, t, y + 3.4, 3.4);
+          const thin: Vec3 = along === 0 ? [2.6, 2.6, 0.5] : [0.5, 2.6, 2.6];
+          c.ellipsoid(at, UP, thin, china);
+          const mark: Vec3 = along === 0 ? [1.2, 1.2, 0.5] : [0.5, 1.2, 1.2];
+          c.ellipsoid(edge(along, t, y + 3.4, 3.8), UP, mark, blue);
+        } else
+          cylinder(c, edge(along, t, y + 0.8, 4.6), 3.6, () => 1.5, solid(ramp([164, 102, 68])));
+      }
+    }
+    for (const t of [-5, -1.6, 1.8, 5.2])
+      c.sphere(edge(along, t, 25.4, 4.8), 1.2, metal(ramp([176, 120, 70])));
+  };
+}
+
+/** Cuadro con marco dorado: un paisaje distinto en cada variante. */
+function painting(along: 0 | 2): Model {
+  return (c, variant) => {
+    c.box(edge(along, 0, 34, 2.6), UP, edgeHalf(along, 8, 6.6, 0.5), solid(GOLD));
+    c.box(edge(along, 0, 34, 3.2), UP, edgeHalf(along, 6.6, 5.2, 0.3), (s) => {
+      const t = s.p[along];
+      const y = s.p[1] - 34;
+      const hill = Math.sin(t * 0.5 + variant * 2) * 1.5 - 1;
+      if (Math.hypot(t - 3.4 + variant * 2, y - 2.6) < 1.2) return tone(GOLD, 1, 1);
+      if (y > hill) return tone(ramp(variant === 1 ? [196, 130, 92] : [118, 158, 190]), 0.8);
+      if (variant === 2 && y < hill - 1) return tone(ramp([50, 96, 140]), 0.8);
+      return tone(ramp([72, 104, 58]), 0.8, y < -3 ? -1 : 0);
+    });
+  };
+}
+
 const SPECS: Readonly<Record<StaticKind, StaticSpec>> = {
   oak: tree('oak'),
   pine: tree('pine'),
@@ -3713,6 +3855,15 @@ const SPECS: Readonly<Record<StaticKind, StaticSpec>> = {
   'candle-table': { model: candleTable, shadow: [9, 4] },
   wardrobe: { model: wardrobe, shadow: [12, 5] },
   'potted-plant': { model: pottedPlant, shadow: [8, 3] },
+  'laid-table': { model: laidTable, shadow: [14, 7] },
+  washstand: { model: washstand, shadow: [10, 5] },
+  'spinning-wheel': { model: spinningWheel, shadow: [11, 4] },
+  cradle: { model: cradle, shadow: [10, 5] },
+  rug: { model: rug, flat: true },
+  'dish-shelf-x': { model: dishShelf(0) },
+  'dish-shelf-y': { model: dishShelf(2) },
+  'painting-x': { model: painting(0) },
+  'painting-y': { model: painting(2) },
   'tapestry-x': { model: tapestry(0) },
   'tapestry-y': { model: tapestry(2) },
   statue: { model: statue, shadow: [12, 5] },
