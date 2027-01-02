@@ -1797,3 +1797,13 @@ servidor.
 - **Cosas de casa** (`homeComforts` en `city-builder.ts`): cada familia tiene lo suyo (cuna, rueca,
   banco de trabajo, toneles…), más vajilla, cuadros y alfombra. Sortea con una semilla propia, para no
   mover el resto de la ciudad, y no pone nada que corte el paso (`staysOpen`).
+
+## Tienda, banco y personaje nuevo (etapa 160)
+
+- **Monedas** (`ui/coins.ts`): todo precio se dibuja con `coins()`; la tienda, la caballeriza, el banco y
+  la creación lo comparten.
+- **Tienda y caballeriza** (`.shop-window`): cada renglón es una tabla del mostrador; al subir la cantidad
+  con − y + el precio muestra el total, y en rojo lo que no alcanza.
+- **Banco**: la chapa sobre el cofre dice qué es y cuánto oro hay suelto guardado.
+- **Personaje nuevo** (`creation-screen.ts`): el título y los botones quedan fijos y se desplaza solo el
+  medio, así en el celular acostado siempre se puede aceptar o volver.

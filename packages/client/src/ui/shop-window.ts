@@ -2,6 +2,7 @@ import { VENDORS, type NpcRole } from '@fenix/shared/economy/vendors';
 import { ITEMS, describeItem, type ItemKind } from '@fenix/shared/items/item-catalog';
 import type { BackpackItemSnapshot } from '@fenix/shared/protocol/messages';
 import { askedPrice, offeredPrice, termsNote, type TradeTerms } from '@fenix/shared/social/dread';
+import { coins, JustOpened, purse } from './coins';
 import { el } from './dom';
 import { GameWindow } from './game-window';
 import { itemIconUrl } from './item-icons';
@@ -26,6 +27,7 @@ export class ShopWindow {
   private vendor: { id: string; role: NpcRole } | null = null;
   private terms: TradeTerms = { refuses: false, factor: 1 };
   private readonly note = el('p', { className: 'shop-note' });
+  private readonly opened = new JustOpened();
   private tab: 'buy' | 'sell' = 'buy';
   private category: ShopCategory | 'all' = 'all';
   private readonly filters: HTMLElement;
@@ -37,6 +39,7 @@ export class ShopWindow {
 
   constructor(private readonly actions: ShopActions) {
     this.window = new GameWindow('tienda', 'Tienda', { x: 290, y: 150 });
+    this.window.element.classList.add('shop-window');
     this.greeting = el('p', { className: 'shop-greeting' });
     this.gold = el('p', { className: 'shop-gold' });
     const tab = (key: 'buy' | 'sell', label: string): HTMLButtonElement => {
@@ -57,8 +60,13 @@ export class ShopWindow {
     this.window.body.append(
       this.greeting,
       this.note,
-      el('div', { className: 'tabs', attrs: { role: 'tablist' } }, [this.tabs.buy, this.tabs.sell]),
-      this.filters,
+      el('div', { className: 'shop-shelf' }, [
+        el('div', { className: 'tabs', attrs: { role: 'tablist' } }, [
+          this.tabs.buy,
+          this.tabs.sell,
+        ]),
+        this.filters,
+      ]),
       this.list,
       this.gold,
     );
@@ -71,6 +79,7 @@ export class ShopWindow {
     this.tab = 'buy';
     this.category = 'all';
     this.render();
+    if (!this.window.visible) this.opened.mark();
     this.window.show();
   }
 
@@ -90,7 +99,7 @@ export class ShopWindow {
     const gold = this.backpack
       .filter((i) => i.kind === 'gold')
       .reduce((sum, i) => sum + i.amount, 0);
-    this.gold.textContent = `Tenés ${gold} monedas de oro en la mochila.`;
+    this.gold.replaceChildren(...purse(gold));
     this.tabs.buy.setAttribute('aria-selected', String(this.tab === 'buy'));
     this.tabs.sell.setAttribute('aria-selected', String(this.tab === 'sell'));
 
@@ -124,14 +133,13 @@ export class ShopWindow {
           const amount = el('input', {
             className: 'field shop-amount',
             attrs: {
-              type: 'number',
-              min: '1',
-              max: stackable ? '100' : '1',
+              type: 'text',
+              inputmode: 'numeric',
+              maxlength: '3',
               value: '1',
               'aria-label': 'Cantidad',
             },
           });
-          amount.disabled = !stackable;
           const button = el('button', {
             className: 'button button--small',
             text: 'Comprar',
@@ -140,21 +148,36 @@ export class ShopWindow {
           button.disabled = gold < unit || this.terms.refuses;
           const units = (): number =>
             Math.max(1, Math.min(100, Math.floor(Number(amount.value) || 1)));
-          button.addEventListener('click', () => this.actions.buy(vendor.id, offer.kind, units()));
+          button.addEventListener('click', () =>
+            this.opened.guard(() => this.actions.buy(vendor.id, offer.kind, units())),
+          );
           const row = this.row(
             offer.kind,
             describeItem(offer.kind),
-            stackable ? `${unit} c/u` : `${unit} monedas`,
-            [amount, button],
+            unit,
+            stackable
+              ? [
+                  el('div', { className: 'shop-stepper' }, [
+                    this.step('−', 'Uno menos', () => setUnits(units() - 1)),
+                    amount,
+                    this.step('+', 'Uno más', () => setUnits(units() + 1)),
+                  ]),
+                  button,
+                ]
+              : [button],
           );
+          if (gold < unit) row.classList.add('shop-row--dear');
           // Con varias unidades, el total y si alcanza el oro.
-          amount.addEventListener('input', () => {
+          const refresh = (): void => {
             const total = units() * unit;
-            const price = row.querySelector('.shop-price');
-            if (price)
-              price.textContent = units() > 1 ? `${unit} c/u · total ${total}` : `${unit} c/u`;
+            row.querySelector('.shop-price')?.replaceWith(coins(total, 'shop-price'));
             button.disabled = gold < total || this.terms.refuses;
-          });
+          };
+          const setUnits = (next: number): void => {
+            amount.value = String(Math.max(1, Math.min(100, next)));
+            refresh();
+          };
+          amount.addEventListener('input', refresh);
           return row;
         }),
       );
@@ -178,14 +201,15 @@ export class ShopWindow {
       );
     const all = el('button', {
       className: 'button button--small shop-sell-all',
-      text: `Vender todo (${sellable.reduce((sum, i) => sum + priceOf(i), 0)} monedas)`,
+      text: 'Vender todo',
       attrs: { type: 'button' },
     });
+    const everything = sellable.reduce((sum, i) => sum + priceOf(i), 0);
     all.addEventListener('click', () => {
       for (const item of sellable) this.actions.sell(vendor.id, item.id);
     });
     this.list.replaceChildren(
-      el('li', { className: 'shop-row shop-row--all' }, [all]),
+      el('li', { className: 'shop-row shop-row--all' }, [coins(everything, 'shop-price'), all]),
       ...sellable.map((item) => {
         const price = priceOf(item);
         const button = el('button', {
@@ -194,23 +218,31 @@ export class ShopWindow {
           attrs: { type: 'button' },
         });
         button.addEventListener('click', () => this.actions.sell(vendor.id, item.id));
-        return this.row(item.kind, describeItem(item.kind, item.amount), `${price} monedas`, [
-          button,
-        ]);
+        return this.row(item.kind, describeItem(item.kind, item.amount), price, [button]);
       }),
     );
   }
 
-  private row(kind: ItemKind, label: string, price: string, controls: HTMLElement[]): HTMLElement {
+  private step(text: string, label: string, onClick: () => void): HTMLElement {
+    const button = el('button', {
+      className: 'amount-step',
+      text,
+      attrs: { type: 'button', 'aria-label': label },
+    });
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  private row(kind: ItemKind, label: string, price: number, controls: HTMLElement[]): HTMLElement {
     return el('li', { className: 'shop-row' }, [
       el('img', { className: 'shop-icon', attrs: { src: itemIconUrl(kind), alt: '' } }),
       el('div', { className: 'shop-info' }, [
-        el('span', { text: label }),
+        el('span', { className: 'shop-name', text: label }),
         ...(itemDetails(kind)
           ? [el('span', { className: 'shop-details', text: itemDetails(kind) })]
           : []),
-        el('span', { className: 'shop-price', text: price }),
       ]),
+      coins(price, 'shop-price'),
       el('div', { className: 'shop-controls' }, controls),
     ]);
   }

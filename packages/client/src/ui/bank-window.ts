@@ -3,6 +3,7 @@ import { BACKPACK_AREA, ITEM_ICON_SIZE } from '@fenix/shared/items/item-rules';
 import type { BackpackItemSnapshot } from '@fenix/shared/protocol/messages';
 import { destinationFor, type ItemActions } from './backpack-window';
 import { itemLabel } from './item-label';
+import { coins } from './coins';
 import { el } from './dom';
 import { liftElement, type DragController } from './drag-controller';
 import { ContainerSkin } from './container-skin';
@@ -13,6 +14,8 @@ import { itemIconUrl } from './item-icons';
 export class BankWindow {
   readonly window: GameWindow;
   private readonly area: HTMLElement;
+  /** La chapa del cofre: qué es y cuánto oro hay guardado. */
+  private readonly plate = el('div', { className: 'bank-plate' });
 
   constructor(
     private readonly drag: DragController,
@@ -27,10 +30,14 @@ export class BankWindow {
       el('p', { className: 'window-hint', text: 'Arrastrá objetos desde o hacia la mochila.' }),
     );
     // La caja del banco: un cofre abierto con fieltro verde.
-    new ContainerSkin(this.window, this.area).wear(CHEST_ART);
+    const skin = new ContainerSkin(this.window, this.area);
+    skin.wear(CHEST_ART);
+    skin.element.append(this.plate);
   }
 
   render(items: readonly BackpackItemSnapshot[]): void {
+    const gold = items.reduce((sum, i) => (i.kind === 'gold' ? sum + i.amount : sum), 0);
+    this.plate.replaceChildren(el('span', { text: 'Caja del banco' }), coins(gold));
     this.area.replaceChildren(
       ...items.map((item) => {
         const label = itemLabel(item);
