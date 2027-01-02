@@ -67,7 +67,8 @@ export class JsonFileAccountStore extends MemoryAccountStore {
     this.timer = null;
     mkdirSync(dirname(this.path), { recursive: true });
     const temporary = `${this.path}.tmp`;
-    writeFileSync(temporary, JSON.stringify(this.all(), null, 1));
+    // Guarda contraseñas (cifradas): solo lo lee el dueño del servidor.
+    writeFileSync(temporary, JSON.stringify(this.all()), { mode: 0o600 });
     renameSync(temporary, this.path);
   }
 

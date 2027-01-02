@@ -119,7 +119,7 @@ export class LoginScreen {
     }
     const password = this.passwordInput?.value;
     if (password !== undefined && create) {
-      const check = validatePassword(password);
+      const check = validatePassword(password, validation.name);
       if (!check.ok) {
         this.showError(check.reason);
         return;

@@ -70,4 +70,9 @@ export interface AccountStore {
 export interface PasswordHasher {
   hash(password: string): string;
   verify(password: string, hash: string): boolean;
+  /** Lo mismo sin frenar el mundo mientras se calcula (servidor en línea). */
+  readonly background?: {
+    hash(password: string): Promise<string>;
+    verify(password: string, hash: string): Promise<boolean>;
+  };
 }

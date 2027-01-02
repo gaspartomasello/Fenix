@@ -65,11 +65,17 @@ apunta al servidor, con certificado de verdad). Con un dominio propio, se cambia
 
 En el servidor, `nano ~/fenix/.env`:
 
-- `ADMINS`: nombres de los administradores del juego, separados por coma.
+- `ADMINS`: nombres de los administradores del juego, separados por coma. **Primero crear el
+  personaje en el juego y después anotarlo acá**: con el nombre anotado, nadie puede crearlo (así
+  nadie se queda con los poderes).
 - `TEST_CHARACTERS`: personajes de prueba (todo al máximo). **En el servidor de verdad, vacío.**
 - `DOMINIO`: la dirección del juego.
 
 Después de cambiarlo: `cd ~/fenix && docker compose up -d`.
+
+`compose.yaml` ya pone `TRUST_PROXY=1`, para que el juego sepa de dónde viene cada jugador y frene a
+quien prueba contraseñas. Solo va con Caddy (u otra puerta propia) adelante; si el juego se
+publica directo, hay que sacarlo.
 
 ## 6. Copias afuera del servidor (recomendado)
 

@@ -695,11 +695,16 @@ export type ClientMessage =
 
 // ── Servidor → Cliente ────────────────────────────────────────────────
 
+/** Dónde bajar el mapa (en línea): no cambia nunca, así que el navegador lo guarda. */
+export interface MapLink {
+  readonly url: string;
+}
+
 export interface WelcomeMessage {
   readonly type: 'welcome';
   readonly selfId: EntityId;
-  /** El mapa completo, compacto (ver `encodeMap`). */
-  readonly map: CompactMapData;
+  /** El mapa completo, compacto (ver `encodeMap`), o dónde bajarlo. */
+  readonly map: CompactMapData | MapLink;
   /** Jugadores y criaturas dentro del rango de visión (incluido el propio). */
   readonly mobiles: readonly MobileSnapshot[];
   readonly time: WorldTime;

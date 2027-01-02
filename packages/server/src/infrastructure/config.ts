@@ -16,6 +16,8 @@ export interface ServerConfig {
   readonly testCharacters: readonly string[];
   /** Administradores del juego, separados por coma en ADMINS. */
   readonly admins: readonly string[];
+  /** Hay una puerta de entrada adelante (Caddy) que dice de dónde viene cada uno (TRUST_PROXY=1). */
+  readonly trustProxy: boolean;
 }
 
 function intFromEnv(name: string, fallback: number): number {
@@ -45,6 +47,7 @@ export function loadConfig(defaultClientDist: string): ServerConfig {
       .split(',')
       .map((name) => name.trim())
       .filter(Boolean),
+    trustProxy: process.env.TRUST_PROXY === '1',
     admins: (process.env.ADMINS ?? '')
       .split(',')
       .map((name) => name.trim())

@@ -1,4 +1,4 @@
-import type { ClientMessage, EntityId } from '@fenix/shared/protocol/messages';
+import type { ClientMessage, EntityId, MapLink } from '@fenix/shared/protocol/messages';
 import { Accounts } from './features/session/accounts';
 import { CharacterPersistence } from './features/session/character-persistence';
 import { JoinWorld, type JoinWorldResult } from './features/session/join-world';
@@ -20,6 +20,13 @@ export interface GameApplicationDeps extends KernelDeps {
   readonly accounts?: AccountStore;
   /** Con hasher, cada personaje tiene contraseña (servidor en línea). */
   readonly passwords?: PasswordHasher;
+  /** Dónde se baja el mapa; sin esto, viaja entero al entrar. */
+  readonly mapLink?: MapLink;
+  /**
+   * A quién avisar si un módulo falla. Con esto, el error queda en ese módulo y
+   * el mundo sigue andando; sin esto (pruebas, modo solo) el error se ve.
+   */
+  readonly onError?: (where: string, error: unknown) => void;
 }
 
 type Handler = (playerId: EntityId, message: ClientMessage) => void;
@@ -48,10 +55,12 @@ export class GameApplication {
   private readonly leaveWorld: LeaveWorld;
   private readonly modules: readonly GameModule[];
   private readonly handlers = new Map<string, Handler>();
+  private readonly onError: GameApplicationDeps['onError'];
 
   constructor(deps: GameApplicationDeps, modules: readonly ModuleFactory[]) {
     const kernel = new GameKernel(deps);
     this.kernel = kernel;
+    this.onError = deps.onError;
     const testCharacters = deps.testCharacters ?? [];
     this.persistence = new CharacterPersistence(kernel.world, deps.characters, deps.passwords);
     this.joinWorld = new JoinWorld(
@@ -64,6 +73,7 @@ export class GameApplication {
       kernel.items,
       this.persistence,
       testCharacters,
+      deps.mapLink,
     );
     this.accounts = new Accounts(
       deps.accounts,
@@ -71,6 +81,7 @@ export class GameApplication {
       deps.passwords,
       this.joinWorld,
       testCharacters,
+      deps.admins ?? [],
     );
     this.leaveWorld = new LeaveWorld(kernel.world, kernel.notifier);
     // Las habilidades con botón las reparte el núcleo entre los módulos que las registraron.
@@ -112,8 +123,8 @@ export class GameApplication {
 
   /** Avanza el mundo: cada módulo hace lo suyo, y se guarda cada tanto. */
   tick(now: number): void {
-    for (const module of this.modules) module.tick?.(now);
-    this.persistence.autosave(now);
+    for (const module of this.modules) this.contain(module.name, () => module.tick?.(now));
+    this.contain('guardado', () => this.persistence.autosave(now));
   }
 
   /** Guarda a todos los conectados (por ejemplo, antes de apagar el servidor). */
@@ -152,16 +163,26 @@ export class GameApplication {
   handle(playerId: EntityId, message: ClientMessage): void {
     // Ya está en el mundo: se ignora un segundo ingreso.
     if (SESSION_MESSAGES.has(message.type)) return;
-    this.handlers.get(message.type)?.(playerId, message);
+    this.contain(message.type, () => this.handlers.get(message.type)?.(playerId, message));
+  }
+
+  private contain(where: string, action: () => void): void {
+    if (!this.onError) return action();
+    try {
+      action();
+    } catch (error) {
+      this.onError(where, error);
+    }
   }
 
   leave(playerId: EntityId): void {
     const player = this.kernel.world.get(playerId);
     if (player) {
-      for (const module of this.modules) module.leaving?.(player);
-      this.persistence.release(player);
+      // Pase lo que pase con un módulo, el personaje se guarda y sale del mundo.
+      for (const module of this.modules) this.contain(module.name, () => module.leaving?.(player));
+      this.contain('guardado', () => this.persistence.release(player));
     }
-    for (const module of this.modules) module.left?.(playerId);
+    for (const module of this.modules) this.contain(module.name, () => module.left?.(playerId));
     this.leaveWorld.execute(playerId);
   }
 }

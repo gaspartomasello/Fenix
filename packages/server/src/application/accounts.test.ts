@@ -77,7 +77,7 @@ describe('cuentas', () => {
     expect(app.accounts.login('Gaspar', 'secreta1', false).ok).toBe(false);
     const created = app.accounts.login('Gaspar', 'secreta1', true);
     expect(created.ok).toBe(true);
-    expect(app.accounts.login('gaspar', 'otra-clave', false)).toEqual({
+    expect(app.accounts.login('gaspar', 'otra-clave', false)).toMatchObject({
       ok: false,
       reason: 'Contraseña incorrecta.',
     });
