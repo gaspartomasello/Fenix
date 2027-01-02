@@ -1039,6 +1039,8 @@ export class ClientGame extends EventEmitter<ClientGameEvents> {
       case 'welcome': {
         this.entities.clear();
         this.ground.clear();
+        // La conexión ya bajó el mapa: acá siempre llega entero.
+        if ('url' in message.map) return;
         this._map = new TileMap(decodeMap(message.map));
         for (const door of message.openDoors ?? []) this._map.setDoorOpen(door, true);
         // Las casas llegan enseguida (con el aviso `houses`), para el mapa nuevo.

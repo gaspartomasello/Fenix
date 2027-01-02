@@ -1807,3 +1807,25 @@ servidor.
 - **Banco**: la chapa sobre el cofre dice qué es y cuánto oro hay suelto guardado.
 - **Personaje nuevo** (`creation-screen.ts`): el título y los botones quedan fijos y se desplaza solo el
   medio, así en el celular acostado siempre se puede aceptar o volver.
+
+## El servidor en línea: seguridad y carga (etapa 161)
+
+- **Entrar** (`LoginGuard`): cinco contraseñas mal en una cuenta hacen esperar 30 segundos, y cada error
+  más, el doble (hasta 15 minutos). Se cuenta por dirección y cuenta juntas, así nadie deja afuera al
+  dueño fallando a propósito. También hay tope de intentos y de cuentas nuevas por dirección.
+- **Contraseñas** (`PasswordHasher.background`): en línea se calculan en otro hilo; antes, cada una
+  congelaba el mundo. Las nuevas piden 8 caracteres y no pueden ser de las más comunes; las de antes
+  siguen valiendo.
+- **Sin cuenta no se entra**: el mensaje `join` solo vale donde no hay contraseñas (modo solo, pruebas).
+- **Administradores**: nadie puede crear un personaje con un nombre de `ADMINS`.
+- **Un error no apaga el juego** (`GameApplication.contain`): si un módulo falla, se anota y el resto sigue.
+  En las pruebas y en el modo solo el error se ve, como siempre.
+- **Conexiones**: hasta 12 por dirección, 20 minutos sin entrar al mundo, y se corta a quien inunda de
+  mensajes o no recibe lo que se le manda. La dirección sale de `clientAddress`; detrás de Caddy hace
+  falta `TRUST_PROXY=1`.
+- **El mapa se baja aparte** (`MapFile`, `/mundo/<marca>.json`): se comprime una sola vez al arrancar y el
+  navegador lo guarda. La bienvenida lleva solo la dirección (`MapLink`) y `WebSocketGateway` lo resuelve
+  antes de avisarle al juego. Los mensajes ya no se comprimen uno por uno.
+- **Prueba de carga**: `npm run carga -w @fenix/server -- 100 30` contra un servidor propio y de prueba. Con
+  100 jugadores caminando juntos (el tope del mundo): entrar, 0,15 s; cada paso, 1 ms la mitad y 13 ms el
+  99 %. Antes, con 50, entrar tardaba 13 s y un paso, casi 5 s.

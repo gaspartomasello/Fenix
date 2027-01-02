@@ -8,7 +8,7 @@ import {
 } from '@fenix/shared/character/creation';
 import { validateCharacterName } from '@fenix/shared/character/name';
 import { ITEMS } from '@fenix/shared/items/item-catalog';
-import type { EntityId } from '@fenix/shared/protocol/messages';
+import type { EntityId, MapLink } from '@fenix/shared/protocol/messages';
 import { encodeMap } from '@fenix/shared/world/map-codec';
 import { STARTING_KIT } from '../../../domain/items/starting-kit';
 import { emptyChanges } from '../../../domain/items/items';
@@ -48,6 +48,8 @@ export class JoinWorld {
     private readonly persistence: CharacterPersistence,
     /** Nombres de los personajes de prueba (todo al máximo); vacío en un servidor normal. */
     private readonly testCharacters: readonly string[] = [],
+    /** Dónde se baja el mapa; sin esto, viaja entero en la bienvenida (modo solo). */
+    private readonly mapLink?: MapLink,
   ) {}
 
   /**
@@ -209,7 +211,7 @@ export class JoinWorld {
     this.notifier.send(playerId, {
       type: 'welcome',
       selfId: playerId,
-      map: encodeMap(this.world.map.toData()),
+      map: this.mapLink ?? encodeMap(this.world.map.toData()),
       mobiles: [player, ...nearby].map((m) => this.world.snapshotOf(m)),
       time: this.worldClock.timeAt(this.clock.now()),
       openDoors: this.world.map.openDoorPositions(),

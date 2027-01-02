@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
+import type { MapFile } from './map-file';
 
 const MIME_TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -19,10 +20,14 @@ const MIME_TYPES: Readonly<Record<string, string>> = {
  * Si `staticDir` es null (modo desarrollo) solo responde /health: el cliente
  * lo sirve Vite.
  */
-export function createHttpServer(staticDir: string | null): Server {
+export function createHttpServer(staticDir: string | null, map?: MapFile): Server {
   const root = staticDir ? resolve(staticDir) : null;
 
   return createServer((req, res) => {
+    // Que el navegador no adivine tipos y que otra página no meta el juego en un marco.
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'same-origin');
     void handle(req, res).catch((error: unknown) => {
       console.error('[http] error:', error);
       if (!res.headersSent) res.writeHead(500);
@@ -35,6 +40,10 @@ export function createHttpServer(staticDir: string | null): Server {
     if (url.pathname === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: 'ok' }));
+      return;
+    }
+    if (map && url.pathname === map.url) {
+      map.serve(req, res);
       return;
     }
     if (!root || (req.method !== 'GET' && req.method !== 'HEAD')) {

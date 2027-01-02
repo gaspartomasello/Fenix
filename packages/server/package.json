@@ -11,6 +11,7 @@
     "dev": "tsx watch src/main.ts",
     "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --external:ws --outfile=dist/main.js",
     "start": "node dist/main.js",
+    "carga": "tsx src/tools/load-test.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

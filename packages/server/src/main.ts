@@ -4,6 +4,7 @@ import { createGame } from './application/game';
 import { WorldClock } from './domain/world-clock';
 import { loadConfig } from './infrastructure/config';
 import { createWorld } from './infrastructure/content/world-builder';
+import { MapFile } from './infrastructure/http/map-file';
 import { createHttpServer } from './infrastructure/http/static-server';
 import { GameSocketServer } from './infrastructure/network/game-socket-server';
 import { SessionRegistry } from './infrastructure/network/session-registry';
@@ -26,6 +27,7 @@ function main(): void {
     { size: config.mapSize, height: config.mapHeight, seed: config.mapSeed },
     ids,
   );
+  const mapFile = new MapFile(world.map.toData());
   const sessions = new SessionRegistry();
   const clock = new SystemClock();
   const characters = new JsonFileCharacterStore(join(config.dataDir, 'personajes.json'));
@@ -46,14 +48,23 @@ function main(): void {
     passwords: new ScryptPasswordHasher(),
     testCharacters: config.testCharacters,
     admins: config.admins,
+    mapLink: { url: mapFile.url },
+    onError: errorLog(),
   });
+  warnAboutNames(
+    config.admins,
+    config.testCharacters,
+    (name) => characters.find(name) !== undefined,
+  );
 
   const stopTicker = startTicker(
     (now) => app.tick(now),
     () => clock.now(),
   );
-  const httpServer = createHttpServer(config.clientDist);
-  const sockets = new GameSocketServer(httpServer, app, sessions);
+  const httpServer = createHttpServer(config.clientDist, mapFile);
+  const sockets = new GameSocketServer(httpServer, app, sessions, {
+    trustProxy: config.trustProxy,
+  });
 
   httpServer.listen(config.port, config.host, () => {
     console.info(`[fenix] servidor escuchando en http://${config.host}:${config.port}`);
@@ -71,6 +82,33 @@ function main(): void {
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+}
+
+/** Anota los errores de los módulos: el mismo, como mucho una vez por minuto. */
+function errorLog(): (where: string, error: unknown) => void {
+  const last = new Map<string, number>();
+  return (where, error) => {
+    const now = Date.now();
+    if (now - (last.get(where) ?? 0) < 60_000) return;
+    last.set(where, now);
+    console.error(`[fenix] error en «${where}»:`, error);
+  };
+}
+
+/** Avisa de lo que no conviene en un servidor abierto. */
+function warnAboutNames(
+  admins: readonly string[],
+  testCharacters: readonly string[],
+  exists: (name: string) => boolean,
+): void {
+  if (testCharacters.length > 0)
+    console.warn('[fenix] TEST_CHARACTERS tiene nombres: esos personajes son administradores.');
+  for (const name of admins)
+    if (!exists(name))
+      console.warn(
+        `[fenix] ADMINS nombra a «${name}», que todavía no existe. Su nombre queda reservado: ` +
+          'para crearlo, sacarlo de ADMINS, crear el personaje y volver a ponerlo.',
+      );
 }
 
 main();

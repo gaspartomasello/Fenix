@@ -11,6 +11,8 @@ services:
       MAP_SEED: ${MAP_SEED:-1997}
       ADMINS: ${ADMINS:-}
       TEST_CHARACTERS: ${TEST_CHARACTERS:-}
+      # Caddy anota de dónde viene cada jugador (para frenar a quien prueba contraseñas).
+      TRUST_PROXY: '1'
     volumes:
       - datos:/data
     healthcheck:

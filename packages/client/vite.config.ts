@@ -12,7 +12,9 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       // En modo solo no hay servidor al que reenviar.
-      proxy: solo ? {} : { '/ws': { target: SERVER_URL, ws: true }, '/health': SERVER_URL },
+      proxy: solo
+        ? {}
+        : { '/ws': { target: SERVER_URL, ws: true }, '/health': SERVER_URL, '/mundo': SERVER_URL },
     },
     build: {
       target: 'es2022',
