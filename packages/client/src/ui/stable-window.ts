@@ -5,6 +5,7 @@ import { MOUNTS, MOUNT_KINDS, type MountKind } from '@fenix/shared/mounts/mount-
 import type { BackpackItemSnapshot } from '@fenix/shared/protocol/messages';
 import { toCanvas } from '../platform/canvas';
 import { askedPrice, termsNote, type TradeTerms } from '@fenix/shared/social/dread';
+import { coins, JustOpened, purse } from './coins';
 import { el } from './dom';
 import { GameWindow } from './game-window';
 
@@ -25,6 +26,7 @@ export class StableWindow {
   readonly window: GameWindow;
   private terms: TradeTerms = { refuses: false, factor: 1 };
   private readonly note = el('p', { className: 'shop-note' });
+  private readonly opened = new JustOpened();
   private vendorId: string | null = null;
   private readonly list: HTMLElement;
   private readonly gold: HTMLElement;
@@ -33,6 +35,7 @@ export class StableWindow {
   constructor(private readonly buy: (vendorId: string, mount: MountKind) => void) {
     const definition = VENDORS.stablemaster;
     this.window = new GameWindow('caballeriza', definition.name, { x: 290, y: 150 });
+    this.window.element.classList.add('shop-window');
     this.list = el('ul', { className: 'shop-list stable-list' });
     this.gold = el('p', { className: 'shop-gold' });
     this.window.body.append(
@@ -51,6 +54,7 @@ export class StableWindow {
     this.vendorId = vendorId;
     this.terms = terms;
     this.render();
+    if (!this.window.visible) this.opened.mark();
     this.window.show();
   }
 
@@ -65,7 +69,7 @@ export class StableWindow {
     const gold = this.backpack
       .filter((i) => i.kind === 'gold')
       .reduce((sum, i) => sum + i.amount, 0);
-    this.gold.textContent = `Tenés ${gold} monedas de oro en la mochila.`;
+    this.gold.replaceChildren(...purse(gold));
     this.note.textContent = termsNote(this.terms) ?? '';
     this.note.hidden = this.note.textContent === '';
     this.list.replaceChildren(
@@ -78,16 +82,16 @@ export class StableWindow {
           attrs: { type: 'button' },
         });
         button.disabled = gold < price || this.terms.refuses;
-        button.addEventListener('click', () => this.buy(vendorId, kind));
+        button.addEventListener('click', () => this.opened.guard(() => this.buy(vendorId, kind)));
         return el('li', { className: 'shop-row stable-row' }, [
           el('img', {
             className: 'stable-portrait',
             attrs: { src: portraitUrl(kind), alt: '', draggable: 'false' },
           }),
           el('div', { className: 'shop-info' }, [
-            el('span', { text: name }),
-            el('span', { className: 'shop-price', text: `${price} monedas` }),
+            el('span', { className: 'shop-name', text: name }),
           ]),
+          coins(price, 'shop-price'),
           button,
         ]);
       }),

@@ -11,10 +11,12 @@ import {
 } from '@fenix/shared/character/creation';
 import { NAME_MAX_LENGTH } from '@fenix/shared/character/name';
 import type { Attributes } from '@fenix/shared/combat/vitals';
-import { describeItem } from '@fenix/shared/items/item-catalog';
+import { describeItem, type ItemKind } from '@fenix/shared/items/item-catalog';
 import { SKILL_GROUPS, SKILL_NAMES, type SkillKey } from '@fenix/shared/skills/skill-catalog';
 import { AppearancePicker } from './appearance-picker';
+import { coins } from './coins';
 import { el } from './dom';
+import { itemIconUrl } from './item-icons';
 
 export interface CreationScreenOptions {
   readonly onCreate: (creation: CharacterCreation) => void;
@@ -33,31 +35,38 @@ const ATTRIBUTE_NAMES: Readonly<Record<AttributeKey, string>> = {
 /** Personajes armados para empezar rápido, como las plantillas del juego. */
 const TEMPLATES: readonly {
   readonly name: string;
+  /** Lo que lleva grabado su placa. */
+  readonly icon: ItemKind;
   readonly attributes: Attributes;
   readonly skills: ChosenSkills;
 }[] = [
   {
     name: 'Guerrero',
+    icon: 'katana',
     attributes: { strength: 70, dexterity: 35, intelligence: 15 },
     skills: ['swordsmanship', 'tactics', 'healing', 'parrying'],
   },
   {
     name: 'Mago',
+    icon: 'spellbook',
     attributes: { strength: 60, dexterity: 10, intelligence: 50 },
     skills: ['magery', 'meditation', 'evaluating-intelligence', 'magic-resist'],
   },
   {
     name: 'Arquero',
+    icon: 'bow',
     attributes: { strength: 60, dexterity: 45, intelligence: 15 },
     skills: ['archery', 'tactics', 'healing', 'anatomy'],
   },
   {
     name: 'Herrero',
+    icon: 'smith-hammer',
     attributes: { strength: 70, dexterity: 35, intelligence: 15 },
     skills: ['blacksmithy', 'mining', 'tactics', 'tailoring'],
   },
   {
     name: 'Sigiloso',
+    icon: 'dagger',
     attributes: { strength: 60, dexterity: 50, intelligence: 10 },
     skills: ['fencing', 'hiding', 'stealth', 'lockpicking'],
   },
@@ -69,7 +78,8 @@ export class CreationScreen {
   private readonly picker = new AppearancePicker();
   private readonly nameInput: HTMLInputElement;
   private readonly errorText: HTMLElement;
-  private readonly kitText: HTMLElement;
+  private readonly kit = el('div', { className: 'creation-kit' });
+  private readonly templates: HTMLButtonElement[];
   private readonly createButton: HTMLButtonElement;
   private attributes: Attributes = { strength: 60, dexterity: 30, intelligence: 30 };
   private skills: ChosenSkills = ['swordsmanship', 'tactics', 'healing', 'parrying'];
@@ -92,7 +102,6 @@ export class CreationScreen {
       },
     });
     this.errorText = el('p', { className: 'login-error', attrs: { role: 'alert' } });
-    this.kitText = el('p', { className: 'login-hint creation-kit' });
     this.createButton = el('button', {
       className: 'button',
       text: 'Crear y entrar al mundo',
@@ -105,12 +114,11 @@ export class CreationScreen {
     });
     back.addEventListener('click', () => this.options.onBack());
 
-    const templates = TEMPLATES.map((template) => {
-      const chip = el('button', {
-        className: 'option-chip',
-        text: template.name,
-        attrs: { type: 'button' },
-      });
+    this.templates = TEMPLATES.map((template) => {
+      const chip = el('button', { className: 'creation-path', attrs: { type: 'button' } }, [
+        el('img', { attrs: { src: itemIconUrl(template.icon), alt: '', draggable: 'false' } }),
+        el('span', { text: template.name }),
+      ]);
       chip.addEventListener('click', () => {
         this.attributes = template.attributes;
         this.skills = [...template.skills];
@@ -119,39 +127,54 @@ export class CreationScreen {
       return chip;
     });
 
-    const form = el('form', { className: 'login-form creation-form' }, [
+    const [body, clothes, skin, hair, style, beard] = this.picker.rows;
+    const heading = (text: string): HTMLElement =>
+      el('h2', { className: 'creation-heading', text });
+    const form = el('form', { className: 'creation-form' }, [
       el('div', { className: 'creation-columns' }, [
         el('div', { className: 'creation-column' }, [
-          this.picker.preview,
-          this.nameInput,
-          ...this.picker.rows,
+          el('div', { className: 'creation-figure' }, [
+            el('div', { className: 'creation-niche' }, [this.picker.preview]),
+            el('div', { className: 'creation-looks' }, [
+              this.nameInput,
+              ...[body, clothes, skin, hair].filter((row) => row !== undefined),
+            ]),
+          ]),
+          ...[style, beard].filter((row) => row !== undefined),
         ]),
         el('div', { className: 'creation-column' }, [
-          el('h2', { className: 'creation-heading', text: 'Para empezar rápido' }),
-          el('div', { className: 'swatches' }, templates),
-          el('h2', {
-            className: 'creation-heading',
-            text: `Atributos (${CREATION_ATTRIBUTE_TOTAL} puntos)`,
-          }),
+          heading('Para empezar rápido'),
+          el('div', { className: 'creation-paths' }, this.templates),
+          heading(`Atributos · ${CREATION_ATTRIBUTE_TOTAL} puntos`),
           ...(['strength', 'dexterity', 'intelligence'] as const).map((key) =>
             this.attributeRow(key),
           ),
-          el('h2', { className: 'creation-heading', text: 'Habilidades' }),
-          ...CREATION_SKILL_VALUES.map((value, index) => this.skillRow(index, value)),
-          this.kitText,
+          heading('Habilidades'),
+          el(
+            'div',
+            { className: 'creation-skills' },
+            CREATION_SKILL_VALUES.map((value, index) => this.skillRow(index, value)),
+          ),
+          heading('Con esto empezás'),
+          this.kit,
+          el('p', {
+            className: 'login-hint creation-hint',
+            text: 'Este equipo es tuyo: no se pierde ni te lo pueden sacar. El oro te espera en el banco.',
+          }),
         ]),
       ]),
-      this.errorText,
-      el('div', { className: 'creation-actions' }, [back, this.createButton]),
+      el('div', { className: 'creation-actions' }, [back, this.errorText, this.createButton]),
     ]);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       this.submit();
     });
 
-    this.element = el('div', { className: 'login-screen' }, [
-      el('div', { className: 'panel login-panel creation-panel' }, [
-        el('h1', { className: 'title title--small', text: 'Nuevo personaje' }),
+    this.element = el('div', { className: 'login-screen creation-screen' }, [
+      el('div', { className: 'panel creation-panel' }, [
+        el('div', { className: 'window-bar' }, [
+          el('h1', { className: 'window-title', text: 'Nuevo personaje' }),
+        ]),
         form,
       ]),
     ]);
@@ -174,7 +197,7 @@ export class CreationScreen {
 
   private attributeRow(key: AttributeKey): HTMLElement {
     const input = el('input', {
-      className: 'creation-slider',
+      className: 'amount-slider',
       attrs: {
         type: 'range',
         min: String(creationMinimum(key)),
@@ -218,8 +241,8 @@ export class CreationScreen {
       this.refresh();
     });
     this.selects.push(select);
-    return el('label', { className: 'swatch-row creation-row' }, [
-      el('span', { className: 'swatch-label creation-label', text: `${value / 10}` }),
+    return el('label', { className: 'creation-skill' }, [
+      el('span', { className: 'creation-medal', text: `${value / 10}` }),
       select,
     ]);
   }
@@ -227,13 +250,32 @@ export class CreationScreen {
   private refresh(): void {
     for (const [key, { input, value }] of this.sliders) {
       input.value = String(this.attributes[key]);
+      const low = creationMinimum(key);
+      const filled = (this.attributes[key] - low) / (CREATION_ATTRIBUTE_MAX - low);
+      input.style.setProperty('--fill', `${Math.round(filled * 100)}%`);
       value.textContent = String(this.attributes[key]);
     }
     this.selects.forEach((select, i) => (select.value = this.skills[i] ?? ''));
-    const kit = startingKit(this.skills)
-      .map(({ kind, amount }) => describeItem(kind, amount))
-      .join(', ');
-    this.kitText.textContent = `Empezás con: ${kit}; y ${STARTING_BANK_GOLD} monedas en el banco. Ese equipo es tuyo: no se pierde ni te lo pueden sacar.`;
+    this.templates.forEach((button, i) => {
+      const path = TEMPLATES[i];
+      const same =
+        path !== undefined &&
+        path.skills.every((skill, at) => skill === this.skills[at]) &&
+        (['strength', 'dexterity', 'intelligence'] as const).every(
+          (key) => path.attributes[key] === this.attributes[key],
+        );
+      button.setAttribute('aria-pressed', String(same));
+    });
+    this.kit.replaceChildren(
+      ...startingKit(this.skills).map(({ kind, amount }) => {
+        const label = describeItem(kind, amount);
+        return el('span', { className: 'creation-kit-item', attrs: { title: label } }, [
+          el('img', { attrs: { src: itemIconUrl(kind, amount), alt: label } }),
+          ...(amount > 1 ? [el('span', { className: 'item-amount', text: String(amount) })] : []),
+        ]);
+      }),
+      coins(STARTING_BANK_GOLD),
+    );
   }
 
   private submit(): void {
